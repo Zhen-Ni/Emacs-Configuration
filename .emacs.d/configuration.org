@@ -527,18 +527,6 @@ Preserve cursor point when scrolling.
   (setq scroll-preserve-screen-position t)
 #+end_src
 
-Use ~ultra-scroll~ for smooth scrolling.
-
-#+begin_src emacs-lisp
-  (use-package ultra-scroll
-    :ensure t
-    :init
-    (setq scroll-conservatively 3) ; or whatever value you prefer, since v0.4
-  					;scroll-margin 0)        ; scroll-margin>0 is now supported, since v0.7
-    :config
-    (ultra-scroll-mode 1))
-#+end_src
-
 ** Multilingual environment
 
 *** Language coding system
@@ -646,7 +634,7 @@ Always turn yasnippet mode on.
   (yas-global-mode t)
 #+end_src
 
-*** COMMENT Yascroll
+*** Yascroll
 
 This is disabled because it does not work well with ~ultra-scroll~.
 
@@ -657,6 +645,8 @@ Use ~yascroll-mode~ for all ~text-mode~.
     :ensure t
     :config
     (add-hook 'text-mode-hook #'yascroll-bar-mode)
+    (add-hook 'prog-mode-hook #'yascroll-bar-mode)
+    (add-hook 'special-mode-hook #'yascroll-bar-mode)
     )
 #+end_src
 
