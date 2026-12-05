@@ -1390,6 +1390,39 @@ displayable in the current environment.
   (set-face-bold 'org-ellipsis t)
 #+end_src
 
+**** Automatic preview
+
+***** Org appear
+
+Toggle visibility of hidden Org mode element parts upon entering and
+leaving an element.
+
+This package automatically toggles display for org elements, not for
+images and equations.
+
+#+begin_src emacs-lisp
+  (use-package org-appear
+    :ensure t
+    :no-require t)
+
+  (add-hook 'org-mode-hook 'org-appear-mode)
+  (setq org-appear-inside-latex t)
+  (setq org-appear-autosubmarkers t)
+#+end_src
+
+***** Org fragtog
+
+Automatically toggle Org mode LaTeX fragment previews as the cursor
+enters and exits them.
+
+#+begin_src emacs-lisp
+  (use-package org-fragtog
+    :ensure t
+    :no-require t)
+
+  (add-hook 'org-mode-hook 'org-fragtog-mode)
+#+end_src
+
 *** "TODO" list setting
 
 Org mode keyword settings.
