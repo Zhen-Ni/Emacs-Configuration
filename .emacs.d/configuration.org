@@ -1471,13 +1471,16 @@ Enable Python, C, C++ and D languages.
   ;; Enable latex.
   (org-babel-do-load-languages 'org-babel-load-languages
                                '((latex . t)))
+  ;; Enable graphviz.
+  (org-babel-do-load-languages 'org-babel-load-languages
+                               '((dot . t)))
 #+end_src
 
 Run these codes without prompting.
 
 #+begin_src emacs-lisp
   (defun my-org-confirm-babel-evaluate (lang body)
-    (not (member lang '("C" "C++" "python" "emacs-lisp")))
+    (not (member lang '("C" "C++" "python" "emacs-lisp" "dot")))
     )
   (setq org-confirm-babel-evaluate 'my-org-confirm-babel-evaluate)
 #+end_src
@@ -3005,6 +3008,16 @@ Press ~[f5]~ for saving and compiling in project root.
   (add-hook 'qml-mode-hook
             (lambda () (local-set-key [f5]
                                       'save-and-make-from-project-root)))
+#+end_src
+
+** Graphviz dot
+
+Emacs mode for the DOT language, used by graphviz.
+
+#+begin_src emacs-lisp
+  (use-package graphviz-dot-mode
+    :ensure t
+    :no-require t)
 #+end_src
 
 * Not only an editor
