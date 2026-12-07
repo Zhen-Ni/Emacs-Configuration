@@ -1290,7 +1290,7 @@ around this issue.
 #+end_src
 
 * Major modes
-** Org Mode
+** Org mode
 *** Basic setting
 
 Start org-mode with all headers collapsed. The default
@@ -1600,7 +1600,7 @@ by function =advice-add= (see [[https://emacs.stackexchange.com/a/41250/38157][t
   (advice-add 'disable-theme :after #'hide-org-indent-leading-stars)
 #+end_src
 
-** Prog Mode
+** Prog mode
 
 In Emacs, =prog-mode= is the base mode for programming.
 
@@ -3010,7 +3010,7 @@ Press ~[f5]~ for saving and compiling in project root.
                                       'save-and-make-from-project-root)))
 #+end_src
 
-** Graphviz dot
+** Graphviz dot mode
 
 Emacs mode for the DOT language, used by graphviz.
 
