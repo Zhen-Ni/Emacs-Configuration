@@ -1599,6 +1599,26 @@ by function =advice-add= (see [[https://emacs.stackexchange.com/a/41250/38157][t
   (advice-add 'enable-theme :after #'hide-org-indent-leading-stars)
   (advice-add 'disable-theme :after #'hide-org-indent-leading-stars)
 #+end_src
+** Markdown mode
+*** Equation display
+
+Preview latex equations.
+
+#+begin_src emacs-lisp
+    (use-package latex-to-svg-for-markdown
+      :ensure t
+      :no-require t
+      :config
+      (add-hook 'markdown-mode-hook #'latex-to-svg-for-markdown-mode)
+      (add-hook 'markdown-ts-mode-hook #'latex-to-svg-for-markdown-mode)
+      )
+  (defun my/latex-to-svg-markdown-setup ()
+    (setq-local latex-to-svg-frontend-rescale-inline 1.20
+                latex-to-svg-frontend-rescale-display 1.25)
+    (latex-to-svg-for-markdown-mode 1))
+  (add-hook 'markdown-ts-mode-hook #'my/latex-to-svg-markdown-setup)
+  (setq latex-to-svg-frontend-editing-preview nil)
+#+end_src
 
 ** Prog mode
 
