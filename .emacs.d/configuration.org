@@ -3167,8 +3167,14 @@ User settings for aider.
   		   :mime-types ("image/jpeg" "image/png" "image/webp" "image/gif"))
   		  )))
 
-  (setq gptel-backend gptel-siliconflow)
-  (setq gptel-model 'zai-org/GLM-5.3-Flash)
+  (setq gptel-deepseek
+        (gptel-make-deepseek "deepseek"
+  	:stream t
+  	:key (lambda () (getenv "DEEPSEEK_API_KEY")
+                 )))
+
+  (setq gptel-backend gptel-deepseek)
+  (setq gptel-model 'deepseek-flash)
   )
 #+end_src
 
