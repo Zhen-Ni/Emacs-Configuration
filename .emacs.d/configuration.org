@@ -92,28 +92,17 @@ Add melpa to package management system.
         '(("gnu" . "https://mirrors.ustc.edu.cn/elpa/gnu/")
           ("nongnu" . "https://mirrors.ustc.edu.cn/elpa/nongnu/")
           ("melpa" . "https://mirrors.ustc.edu.cn/elpa/melpa/")
-          ("melpa-stable" . "https://mirrors.ustc.edu.cn/elpa/melpa-stable/")))
+  	))
 #+end_src
-
-#+RESULTS:
 
 *** Use use-package
 
-Since version 29, ~use-package~ has been built into Emacs.
-
-Package ~keyring~ is essential for installing other packages. Otherwise, can
-use `(setq package-check-signature nil)` as a solution. See [[https://elpa.gnu.org/packages/gnu-elpa-keyring-update.html][this
-page]]. Here, a temporarily solution is provided by disabling signature
-check, which is given by [[https://stackoverflow.com/questions/78381013/failed-to-verify-signature-archive-contents-sig-problem-with-emacs][stackoverflow]].
+Signing keys are updated automatically by ~gnu-elpa-keyring-update~'s
+autoloads. On Windows, MSYS2's gpg cannot handle the Windows-style
+=--homedir= path package.el passes, so let gpg use its default homedir there.
 #+begin_src emacs-lisp
-  ;; (setq package-check-signature-backup package-check-signature)
-  (setq package-check-signature nil)
-  ;; (package-refresh-contents)
-  ;; (package-install 'gnu-elpa-keyring-update)
-  ;; (gnu-elpa-keyring-update)
-  ;; It seems the above code is of no use... we just disable signature
-  ;; check.
-  ; (setq package-check-signature package-check-signature-backup)
+  (when (eq system-type 'windows-nt)
+    (setq package-gnupghome-dir nil))
 #+end_src
 
 ** Startup screen
