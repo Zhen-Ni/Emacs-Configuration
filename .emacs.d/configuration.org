@@ -2471,7 +2471,7 @@ to TtAgg (in ipython) to solve the problem. This can be done by adding
 /matplotlibrc/ file by adding ~backend: TkAgg~, or set the system's
 environment variable ~MPLBACKEND~ to ~Tkagg~.
 
-**** Multilingual environment
+**** COMMENT Multilingual environment
 
 Python shell do not work well with windows system when utf-8
 characters are used in the buffer. Alternatively, using
