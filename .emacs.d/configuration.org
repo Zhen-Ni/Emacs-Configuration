@@ -1991,8 +1991,7 @@ Run python with echo in the python shell.
 
 *** Minor mode settings
 
-Choose between either elpy or lsp. Since the developement of elpy is
-not active now, lsp-mode is used by default.
+Use lsp for python development.
 
 **** Hs minor mode
 ***** Org-style folding
