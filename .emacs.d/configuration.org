@@ -1620,6 +1620,18 @@ Preview latex equations.
   (setq latex-to-svg-frontend-editing-preview nil)
 #+end_src
 
+*** Markdown appear
+
+Reveal Markdown source at point and preview math in Emacs
+markdown-ts-mode.
+
+#+begin_src emacs-lisp
+  (use-package markdown-ts-appear
+    :ensure t
+    :hook (markdown-ts-mode . markdown-ts-appear-mode)
+    )
+#+end_src
+
 ** Prog mode
 
 In Emacs, =prog-mode= is the base mode for programming.
