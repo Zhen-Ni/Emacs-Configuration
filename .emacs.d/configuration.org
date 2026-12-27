@@ -1794,7 +1794,7 @@ Use rainbow-delimiters for lisp-like languages.
 **** My own funcitons
 ***** Run region or buffer
 
-Use ~C-c C-c~ to eval region or buffer, depending on whether the
+Use ~C-c C-c~ or ~<f9>~ to eval region or buffer, depending on whether the
 selected region is active.
 
 #+begin_src emacs-lisp
@@ -1808,8 +1808,9 @@ selected region is active.
     )
 
   (add-hook 'emacs-lisp-mode-hook
-            (lambda () (local-set-key (kbd "\C-c\C-c")
-                                      'zni/eval-region-or-buffer)))
+            (lambda ()
+              (local-set-key (kbd "\C-c\C-c") 'zni/eval-region-or-buffer)
+              (local-set-key (kbd "<f9>") 'zni/eval-region-or-buffer)))
 #+end_src
 
 Press ~<f5>~ to save all buffers and run the region or buffer.
