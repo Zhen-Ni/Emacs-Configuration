@@ -137,26 +137,6 @@ Dashboard settings.
         )
 #+end_src
 
-Provide a function =(dashboard)= to goto dashboard. See [[https://github.com/emacs-dashboard/emacs-dashboard/issues/236#issue-688633919][this link]]
-for more details.
-
-#+begin_src emacs-lisp
-  (defun dashboard nil
-    (interactive)
-    (if (get-buffer "*dashboard*")
-        (switch-to-buffer "*dashboard*")
-        (dashboard-refresh-buffer))
-    )
-#+end_src
-
-Use =<f5>= to refresh dashboard buffer.
-
-#+begin_src emacs-lisp
-  (add-hook 'dashboard-mode-hook
-            (lambda () (local-set-key [f5]
-                                      'dashboard-refresh-buffer)))
-#+end_src
-
 ** Internet connection
 
 Use clash proxy
