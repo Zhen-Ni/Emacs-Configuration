@@ -2430,6 +2430,9 @@ autopep8=. The following code is inspired by [[https://gist.github.com/whirm/612
       (goto-char orig-point)
       )
     )
+
+  (defalias 'autopep8 #'zni/autopep8
+  "Format Python buffer with autopep8.")
 #+end_src
 
 **** Unittest
