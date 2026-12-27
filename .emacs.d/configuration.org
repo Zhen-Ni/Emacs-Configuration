@@ -1624,6 +1624,21 @@ Modern Type1 fonts instead:
 #+end_src
 
 ** Markdown mode
+*** Default major mode
+
+Make the built-in tree-sitter based ~markdown-ts-mode~ the
+default major mode for Markdown files in emacs >= 31.
+
+#+begin_src emacs-lisp
+  ;; markdown-ts-mode only exists in Emacs 31.1+; older versions skip
+  ;; this whole block and keep markdown-mode as the default, unchanged.
+  (when (>= emacs-major-version 31)
+    (autoload 'markdown-ts-mode "markdown-ts-mode" "Tree-sitter Markdown major mode." t)
+    (add-to-list 'auto-mode-alist '("\\.md\\'" . markdown-ts-mode))
+    (add-to-list 'auto-mode-alist '("\\.markdown\\'" . markdown-ts-mode))
+    )
+#+end_src
+
 *** Equation display
 
 Preview latex equations.
