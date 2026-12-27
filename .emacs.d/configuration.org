@@ -1481,7 +1481,7 @@ Run these codes without prompting.
 
 #+begin_src emacs-lisp
   (defun my-org-confirm-babel-evaluate (lang body)
-    (not (member lang '("C" "C++" "python" "emacs-lisp" "dot")))
+    (not (member lang '("C" "C++" "python" "emacs-lisp" "latex" "dot")))
     )
   (setq org-confirm-babel-evaluate 'my-org-confirm-babel-evaluate)
 #+end_src
@@ -1600,6 +1600,29 @@ by function =advice-add= (see [[https://emacs.stackexchange.com/a/41250/38157][t
   (advice-add 'enable-theme :after #'hide-org-indent-leading-stars)
   (advice-add 'disable-theme :after #'hide-org-indent-leading-stars)
 #+end_src
+
+**** Missing fonts in LaTeX formula images
+
+Images made from a =latex= source block go through =latex= and =dvipng=.
+The document receives =\usepackage[T1]{fontenc}= from
+=org-latex-default-packages-alist=, which makes the text font the EC
+family.  TeX installation in msys2 has neither Type1 nor PK fonts for
+that family, and =mktexpk= is unavailable, so =dvipng= leaves every text
+glyph blank (see =missfont.log=) while the Type1 math fonts are drawn as
+usual.  Dropping the T1 entry lets the images use the OT1 Computer
+Modern Type1 fonts instead:
+
+#+begin_src emacs-lisp
+  (with-eval-after-load 'org
+    ;; The T1 (EC) fonts are not usable by dvipng in this TeX
+    ;; installation: they have neither Type1 nor PK fonts, and
+    ;; mktexpk is unavailable.  Keeping the default OT1 encoding
+    ;; lets the formula images use the Computer Modern Type1 fonts.
+    (setq org-latex-default-packages-alist
+          (remove '("T1" "fontenc" t ("pdflatex"))
+                  org-latex-default-packages-alist)))
+#+end_src
+
 ** Markdown mode
 *** Equation display
 
