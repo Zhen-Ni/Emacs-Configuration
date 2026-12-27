@@ -39,17 +39,17 @@ blocks in this file.
 Get result from Table [[conf-table]].
 
 #+begin_src emacs-lisp
-  (defmacro get-conf! (key)
+  (defmacro zni/get-conf! (key)
     "Access to value in conf-table."
       `(cadr (assoc ,key conf-table))
     )
-  ;;(macroexpand-1 '(get-conf! "font"))
+  ;;(macroexpand-1 '(zni/get-conf! "font"))
 #+end_src
 
 Run function silently.
 
 #+begin_src emacs-lisp
-  (defun silent-forward (func &rest args)
+  (defun zni/silent-forward (func &rest args)
     "Run func with args while inhibiting its message display."
     (let ((inhibit-message t)
           (message-log-max nil))
@@ -57,8 +57,8 @@ Run function silently.
       )
     )
 
-  ;; The same as silent-forward using macro.
-  (defmacro silent-forward!(&rest args)
+  ;; The same as zni/silent-forward using macro.
+  (defmacro zni/silent-forward!(&rest args)
     "Run func with args while inhibiting its message display."
     `(let ((inhibit-message t)
            (message-log-max nil))
@@ -67,8 +67,8 @@ Run function silently.
     )
 
   ;; The following two statements are equal:
-  ;; (silent-forward 'message "Message")
-  ;; (silent-forward! message "Message")
+  ;; (zni/silent-forward 'message "Message")
+  ;; (zni/silent-forward! message "Message")
   ;; To inspect into this macro, use macorexpand-1:
   ;; (macroexpand-1 '(message "Message"))
 #+end_src
@@ -190,30 +190,30 @@ Use =<f5>= to refresh dashboard buffer.
 Use clash proxy
 
 #+begin_src emacs-lisp
-  (defvar clash-proxy-enabled nil)
+  (defvar zni--clash-proxy-enabled nil)
 
-  (defun clash-proxy-sentinel (proc msg)
+  (defun zni/clash-proxy-sentinel (proc msg)
     (when (string-match "open" msg)
       ;; Use clash proxy
       (setq url-proxy-services
             '(("http" . "127.0.0.1:7890")
               ("https" . "127.0.0.1:7890")
               ("no_proxy" . "localhost,127.0.0.1"))
-            clash-proxy-enabled t)
+            zni--clash-proxy-enabled t)
       (setenv "HTTP_PROXY" "http://127.0.0.1:7890")
       (setenv "HTTPS_PROXY" "http://127.0.0.1:7890")
       (setenv "NO_PROXY" "localhost,127.0.0.1")
       (message "Clash port 7890 detected, proxy enabled."))
     (when (string-match "failed" msg)
       (setq url-proxy-services nil
-            clash-proxy-enabled nil)
+            zni--clash-proxy-enabled nil)
       (setenv "HTTP_PROXY" nil)
       (setenv "HTTPS_PROXY" nil)
       (setenv "NO_PROXY" nil)
       (message "Clash port 7890 not available, proxy disabled."))
     (delete-process proc))
 
-  (defun enable-clash-proxy ()
+  (defun zni/enable-clash-proxy ()
     "Check Clash port 7890 and toggle url-proxy-services automatically."
     (interactive)
     (make-network-process
@@ -221,9 +221,9 @@ Use clash proxy
      :host "127.0.0.1"
      :service 7890
      :nowait t
-     :sentinel #'clash-proxy-sentinel))
+     :sentinel #'zni/clash-proxy-sentinel))
 
-  (enable-clash-proxy)
+  (zni/enable-clash-proxy)
 #+end_src
 
 ** Misc
@@ -257,26 +257,26 @@ is modified from [[https://stackoverflow.com/a/14760833/2731421][this answer on 
   ;; See https://stackoverflow.com/a/14760833/2731421 for more
   ;; information.
 
-  (setq current-theme nil)
-  (setq theme-light 'tango)
-  (setq theme-dark 'tango-dark)
+  (setq zni--current-theme nil)
+  (setq zni--theme-light 'tango)
+  (setq zni--theme-dark 'tango-dark)
 
 
-  (defun synchronize-theme-helper (new-theme)
+  (defun zni--synchronize-theme-helper (new-theme)
     "Set the current theme to new-theme."
-    (if (equal current-theme new-theme) ()
-      (disable-theme current-theme)
+    (if (equal zni--current-theme new-theme) ()
+      (disable-theme zni--current-theme)
       (load-theme new-theme t)
-      (setq current-theme new-theme)
+      (setq zni--current-theme new-theme)
       ))
 
-  (defun synchronize-theme ()
+  (defun zni/synchronize-theme ()
     "Set theme by time."
     (let ((hour (string-to-number
                  (substring (current-time-string) 11 13))))
       (if (member hour (number-sequence 8 17))
-          (synchronize-theme-helper 'theme-light)
-        (synchronize-theme-helper 'theme-dark)
+          (zni--synchronize-theme-helper 'zni--theme-light)
+        (zni--synchronize-theme-helper 'zni--theme-dark)
         )
       ))
 
@@ -285,10 +285,10 @@ is modified from [[https://stackoverflow.com/a/14760833/2731421][this answer on 
   ;; theme at startup before loading other packages like
   ;; org-indent mode so that these modes can corrently set the
   ;; style according to the active theme.
-  (synchronize-theme)
+  (zni/synchronize-theme)
 
   ;; Check every 10 minutes.
-  (run-with-timer 0 600 'synchronize-theme)
+  (run-with-timer 0 600 'zni/synchronize-theme)
 #+end_src
 
 *** Set by sunrise and sunset time automatically
@@ -297,19 +297,19 @@ Use light theme when sun rises and dark theme when
 sun sets.
 
 #+begin_src emacs-lisp :var conf-table=conf-table
-  (setq current-theme nil)
-  (setq theme-light 'tango)
-  (setq theme-dark 'tango-dark)
+  (setq zni--current-theme nil)
+  (setq zni--theme-light 'tango)
+  (setq zni--theme-dark 'tango-dark)
 
-  (defun change-theme (new-theme)
+  (defun zni--change-theme (new-theme)
     "Set the current theme to new-theme."
-    (unless (equal current-theme new-theme)
-      (disable-theme current-theme)
+    (unless (equal zni--current-theme new-theme)
+      (disable-theme zni--current-theme)
       (load-theme new-theme t)
-      (setq current-theme new-theme)
+      (setq zni--current-theme new-theme)
       ))
 
-  (defun find-all (pattern string)
+  (defun zni--find-all (pattern string)
     ;; Reference: https://emacs.stackexchange.com/a/7150
     "Return a list of all regexp matches in a string."
     (reverse
@@ -320,18 +320,18 @@ sun sets.
          (setq pos (match-end 0)))
        matches)))
 
-  (defun minute-in-day (hour minute)
+  (defun zni--minute-in-day (hour minute)
     "Get time in units of minute during a day."
     (+ (* hour 60) minute))
 
   ;; solar-setup
-  (setq calendar-longitude (get-conf! "longitude"))
-  (setq calendar-latitude (get-conf! "latitude"))
+  (setq calendar-longitude (zni/get-conf! "longitude"))
+  (setq calendar-latitude (zni/get-conf! "latitude"))
 
-  (defun synchronize-theme ()
+  (defun zni/synchronize-theme ()
     "Set theme by time."
-    (let ((time-str (cdr (find-all "[0-9]?[0-9]" (current-time-string))))
-          (solar-str (find-all "[0-9]?[0-9]" (silent-forward! sunrise-sunset)))
+    (let ((time-str (cdr (zni--find-all "[0-9]?[0-9]" (current-time-string))))
+          (solar-str (zni--find-all "[0-9]?[0-9]" (zni/silent-forward! sunrise-sunset)))
           hour
           minute
           sunrise-hour
@@ -345,17 +345,17 @@ sun sets.
       (setq sunrise-minute (string-to-number (pop solar-str)))
       (setq sunset-hour (+ (string-to-number (pop solar-str)) 12))
       (setq sunset-minute (string-to-number (pop solar-str)))
-      (if (< (minute-in-day sunrise-hour sunrise-minute)
-             (minute-in-day hour minute)
-             (minute-in-day sunset-hour sunset-minute))
-          (change-theme theme-light)
-        (change-theme theme-dark)
+      (if (< (zni--minute-in-day sunrise-hour sunrise-minute)
+             (zni--minute-in-day hour minute)
+             (zni--minute-in-day sunset-hour sunset-minute))
+          (zni--change-theme zni--theme-light)
+        (zni--change-theme zni--theme-dark)
         )
       ))
 
   (add-hook 'emacs-startup-hook
             (lambda ()
-              (run-with-timer 0 60 #'synchronize-theme)))
+              (run-with-timer 0 60 #'zni/synchronize-theme)))
 #+end_src
 
 *** Set theme pairs
@@ -363,7 +363,7 @@ sun sets.
 User can set theme pairs interactively.
 
 #+begin_src emacs-lisp
-  (defun theme-set ()
+  (defun zni/theme-set ()
     "Interactively set Emacs theme pairs."
     (interactive)
     (let ((choice (completing-read
@@ -371,20 +371,20 @@ User can set theme pairs interactively.
   		 '("modus" "modus-tinted" "tango") nil t)))
       (cond
        ((string= choice "modus")
-        (setq theme-light 'modus-operandi)
-        (setq theme-dark 'modus-vivendi))
+        (setq zni--theme-light 'modus-operandi)
+        (setq zni--theme-dark 'modus-vivendi))
        ((string= choice "modus-tinted")
-        (setq theme-light 'modus-operandi-tinted)
-        (setq theme-dark 'modus-vivendi-tinted))
+        (setq zni--theme-light 'modus-operandi-tinted)
+        (setq zni--theme-dark 'modus-vivendi-tinted))
        ((string= choice "tango")
-        (setq theme-light 'tango)
-        (setq theme-dark 'tango-dark))
+        (setq zni--theme-light 'tango)
+        (setq zni--theme-dark 'tango-dark))
        (t
         (message "Invalid choice: %s" choice)))
-      (customize-save-variable 'theme-light theme-light)
-      (customize-save-variable 'theme-dark theme-dark)
+      (customize-save-variable 'zni--theme-light zni--theme-light)
+      (customize-save-variable 'zni--theme-dark zni--theme-dark)
       (message (format "Loaded theme: %s" choice))
-      (synchronize-theme)
+      (zni/synchronize-theme)
       ))
 #+end_src
 
@@ -397,10 +397,10 @@ systems, The following code do nothing if font attribute are set to
 with size 110, and default cjk font is "微软雅黑".
 
 #+begin_src emacs-lisp :var conf-table=conf-table
-   (let ((font (get-conf! "font"))
-         (font-size (get-conf! "font-size"))
-         (cjk-font (get-conf! "cjk-font"))
-         (cjk-font-size (get-conf! "cjk-font-size"))
+   (let ((font (zni/get-conf! "font"))
+         (font-size (zni/get-conf! "font-size"))
+         (cjk-font (zni/get-conf! "cjk-font"))
+         (cjk-font-size (zni/get-conf! "cjk-font-size"))
          )
      (when (eq 'windows-nt system-type)
        (if (equal font "default")
@@ -447,14 +447,14 @@ with size 110, and default cjk font is "微软雅黑".
 
 Need to run ~all-the-icons-install-fonts~ to install the icons.
 
-Use ~all-the-icons-available~ to check whether ~all-the-icons~ is
+Use ~zni/all-the-icons-available~ to check whether ~all-the-icons~ is
 available now.
 
 #+begin_src emacs-lisp
   (use-package all-the-icons :ensure t
     :if (display-graphic-p))
 
-  (defun all-the-icons-available ()
+  (defun zni/all-the-icons-available ()
     "Check if all-the-icons fonts are available."
     (if (display-graphic-p)
         (find-font (font-spec :name "all-the-icons"))
@@ -462,7 +462,7 @@ available now.
       )
     )
 
-  (when (and (not (all-the-icons-available)) (display-graphic-p))
+  (when (and (not (zni/all-the-icons-available)) (display-graphic-p))
     (message "All the icons requires installation.")
     (all-the-icons-install-fonts)
     )
@@ -554,7 +554,7 @@ Use "TeX" as default input method.
 Use icons for dired. Requires ~all-the-icons~ to be properly installed.
 
 #+begin_src emacs-lisp
-  (when (all-the-icons-available)
+  (when (zni/all-the-icons-available)
    (use-package all-the-icons-dired
     :ensure t
     :hook (dired-mode . all-the-icons-dired-mode)
@@ -621,7 +621,7 @@ Enable recentf mode and save recent opened files every 5 minutes.
 #+begin_src emacs-lisp
   (recentf-mode t)
   (run-at-time (current-time) (* 5 60)
-               (lambda () (silent-forward! recentf-save-list)))
+               (lambda () (zni/silent-forward! recentf-save-list)))
 #+end_src
 
 *** Yasnippet
@@ -674,7 +674,7 @@ of its funcitons. (to enable the whole ivy-mode, use =(ivy-mode
 Use icons for ivy. Requires ~all-the-icons~ to be properly installed.
 
 #+begin_src emacs-lisp
-  (when (all-the-icons-available)
+  (when (zni/all-the-icons-available)
     (use-package all-the-icons-ivy-rich
     :ensure t
     :init (all-the-icons-ivy-rich-mode 1))
@@ -947,7 +947,7 @@ Open a new line below or above the current one by using
 =S-<enter>= and =C-S-<enter>=.
 
 #+begin_src emacs-lisp
-  (defun open-and-indent-line-below (&optional n)
+  (defun zni/open-and-indent-line-below (&optional n)
     "Insert a newline below and indent and leave point after it.
   With arg N, insert and indent N newlines."
     (interactive "*p")
@@ -966,7 +966,7 @@ Open a new line below or above the current one by using
       )
     )
 
-  (defun open-and-indent-line-above (&optional n)
+  (defun zni/open-and-indent-line-above (&optional n)
     "Insert a newline above and indent and leave point after it.
   With arg N, insert and indent N newlines."
     (interactive "*p")
@@ -985,9 +985,9 @@ Open a new line below or above the current one by using
     )
 
   (global-set-key (kbd "S-<return>")
-                  'open-and-indent-line-below)
+                  'zni/open-and-indent-line-below)
   (global-set-key (kbd "C-S-<return>")
-                  'open-and-indent-line-above)
+                  'zni/open-and-indent-line-above)
 #+end_src
 
 **** Reversed yank
@@ -995,7 +995,7 @@ Open a new line below or above the current one by using
 Yank the previous kill. This is equivalent to =M-- M-y=.
 
 #+begin_src emacs-lisp
-    (defun yank-pop-reversed (&optional arg)
+    (defun zni/yank-pop-reversed (&optional arg)
       "Replace the just-yanked stretch with a more recent kill.
     This is the reverse of builtin-function `yank-pop`, which
     replaces the previous yanked text with a more recent kill by
@@ -1004,7 +1004,7 @@ Yank the previous kill. This is equivalent to =M-- M-y=.
       (unless arg (setq arg 1))
       (yank-pop (- arg)))
 
-    (global-set-key "\C-\M-Y" 'yank-pop-reversed)
+    (global-set-key "\C-\M-Y" 'zni/yank-pop-reversed)
 #+end_src
 
 ** Mode line format
@@ -1021,48 +1021,48 @@ Use flycheck for syntax checking and display the result in the mode
 line.
 
 #+begin_src emacs-lisp
-  (if (all-the-icons-available)
+  (if (zni/all-the-icons-available)
       (progn
-        (setq flycheck-warning-icon
+        (setq zni--flycheck-warning-icon
   	    (all-the-icons-faicon "exclamation-triangle"
   				  :face 'warning :height 0.8 :v-adjust 0.0))
-        (setq flycheck-error-icon
+        (setq zni--flycheck-error-icon
   	    (all-the-icons-faicon "times-circle"
   				  :face 'error :height 0.8 :v-adjust 0.0))
-        (setq flycheck-check-passed-icon
+        (setq zni--flycheck-check-passed-icon
   	    (all-the-icons-faicon "check-circle"
   				  :height 0.8 :v-adjust 0.0))
-        (setq flycheck-checking-icon
+        (setq zni--flycheck-checking-icon
   	    (all-the-icons-faicon "spinner"
   				  :height 0.8 :v-adjust 0.0))
-        (setq flycheck-suspicious-icon
+        (setq zni--flycheck-suspicious-icon
   	    (all-the-icons-faicon "question"
   				  :height 0.8 :v-adjust 0.0))
-        (setq flycheck-exclamation-icon
+        (setq zni--flycheck-exclamation-icon
   	    (all-the-icons-faicon "exclamation"
   				  :height 0.8 :v-adjust 0.0))
-        (setq flycheck-no-checker-icon
+        (setq zni--flycheck-no-checker-icon
   	    (all-the-icons-faicon "minus-circle"
   				  :height 0.8 :v-adjust 0.0))
-        (setq flycheck-not-checked-icon
+        (setq zni--flycheck-not-checked-icon
   	    (all-the-icons-faicon "minus-circle"
   				  :face 'shadow :height 0.8 :v-adjust 0.0))
-        (setq flycheck-interrupted-icon
+        (setq zni--flycheck-interrupted-icon
   	    (all-the-icons-faicon "circle-o"
   				  :height 0.8 :v-adjust 0.0))
         )
-    (setq flycheck-warning-icon (propertize "!" 'face 'warning))
-    (setq flycheck-error-icon (propertize "×" 'face 'error))
-    (setq flycheck-check-passed-icon "√")
-    (setq flycheck-checking-icon "...")
-    (setq flycheck-suspicious-icon "?")
-    (setq flycheck-exclamation-icon "!")
-    (setq flycheck-no-checker-icon "-")
-    (setq flycheck-not-checked-icon (propertize "-" 'face 'shadow))
-    (setq flycheck-interrupted-icon "o")
+    (setq zni--flycheck-warning-icon (propertize "!" 'face 'warning))
+    (setq zni--flycheck-error-icon (propertize "×" 'face 'error))
+    (setq zni--flycheck-check-passed-icon "√")
+    (setq zni--flycheck-checking-icon "...")
+    (setq zni--flycheck-suspicious-icon "?")
+    (setq zni--flycheck-exclamation-icon "!")
+    (setq zni--flycheck-no-checker-icon "-")
+    (setq zni--flycheck-not-checked-icon (propertize "-" 'face 'shadow))
+    (setq zni--flycheck-interrupted-icon "o")
     )
 
-  (defun flycheck-popup-menu ()
+  (defun zni/flycheck-popup-menu ()
     "The popup window for flycheck in mode-line."
     (interactive)
     (let ((menu
@@ -1091,29 +1091,29 @@ line.
   	       )))
       (popup-menu menu)))
 
-  (defun get-flycheck-mode-line-with-icon ()
+  (defun zni/get-flycheck-mode-line-with-icon ()
     "Display the flycheck status."
     (let* ((current-status flycheck-last-status-change)
            (indicator
   	  (pcase current-status
-              (`not-checked flycheck-not-checked-icon)
-              (`no-checker flycheck-no-checker-icon)
-              (`running flycheck-checking-icon)
-              (`errored flycheck-exclamation-icon)
+              (`not-checked zni--flycheck-not-checked-icon)
+              (`no-checker zni--flycheck-no-checker-icon)
+              (`running zni--flycheck-checking-icon)
+              (`errored zni--flycheck-exclamation-icon)
               (`finished
                (let-alist (flycheck-count-errors flycheck-current-errors)
   	       (if (and .error .warning)
   		   (format "%s%s %s%s"
-  			   flycheck-error-icon .error
-  			   flycheck-warning-icon .warning)
+  			   zni--flycheck-error-icon .error
+  			   zni--flycheck-warning-icon .warning)
   		 (if .error
-  		     (format "%s%s" flycheck-error-icon .error)
+  		     (format "%s%s" zni--flycheck-error-icon .error)
   		   (if .warning
-  		       (format "%s%s" flycheck-warning-icon .warning)
-  		     flycheck-check-passed-icon
+  		       (format "%s%s" zni--flycheck-warning-icon .warning)
+  		     zni--flycheck-check-passed-icon
   		     )))))
-              (`interrupted flycheck-interrupted-icon)
-              (`suspicious flycheck-suspicious-icon)))
+              (`interrupted zni--flycheck-interrupted-icon)
+              (`suspicious zni--flycheck-suspicious-icon)))
   	 (status-message
   	  (pcase current-status
   	    (`not-checked "not checked")
@@ -1128,7 +1128,7 @@ line.
   	    (`suspicious "suspicious")))
            (text (format "%3s" indicator))
   	 (map (let ((m (make-sparse-keymap)))
-                  (define-key m [mode-line mouse-1] #'flycheck-popup-menu)
+                  (define-key m [mode-line mouse-1] #'zni/flycheck-popup-menu)
                   m)))
       (propertize text
                   'mouse-face 'mode-line-highlight
@@ -1146,8 +1146,8 @@ line.
 Set project mode display function in mode line.
 
 #+begin_src emacs-lisp
-  (setq project-mode-icon
-        (if (all-the-icons-available)
+  (setq zni--project-mode-icon
+        (if (zni/all-the-icons-available)
   	  (concat (all-the-icons-octicon
   		   "repo"
   		   :face '(:height 0.9 :family "github-octicons")
@@ -1155,7 +1155,7 @@ Set project mode display function in mode line.
   		  " ")
   	"Proj:"))
 
-  (defun get-project-mode-with-icon ()
+  (defun zni/get-project-mode-with-icon ()
     "Return Project mode string with icon and perserved properties"
     (let ((proj-str-orig (project-mode-line-format)))
     (when proj-str-orig
@@ -1164,7 +1164,7 @@ Set project mode display function in mode line.
              (mouse (get-text-property 1 'mouse-face proj-str))
   	   (echo (get-text-property 1 'help-echo proj-str))
              (icon (propertize
-  		  project-mode-icon
+  		  zni--project-mode-icon
                     'local-map map
                     'mouse-face mouse
   		  'help-echo echo))
@@ -1180,8 +1180,8 @@ Set version control display function in mode line.
 Currently, using git icon to replace vc-mode display.
 
 #+begin_src emacs-lisp
-  (setq vc-mode-git-icon
-        (if (all-the-icons-available)
+  (setq zni--vc-mode-git-icon
+        (if (zni/all-the-icons-available)
   	  (concat (all-the-icons-octicon
   		   "git-branch"
                      :face '(:height 0.95 :family "github-octicons")
@@ -1189,14 +1189,14 @@ Currently, using git icon to replace vc-mode display.
   		  " ")
   		    "Git:"))
 
-  (defun get-vc-mode-with-icon ()
+  (defun zni/get-vc-mode-with-icon ()
     "Return VC mode string with icon and perserved properties"
     (when vc-mode
       (let* ((map (get-text-property 1 'local-map vc-mode))
              (mouse (get-text-property 1 'mouse-face vc-mode))
   	   (echo (get-text-property 1 'help-echo vc-mode))
              (icon (propertize
-  		  vc-mode-git-icon
+  		  zni--vc-mode-git-icon
                     'local-map map
                     'mouse-face mouse
   		  'help-echo echo)
@@ -1222,15 +1222,15 @@ Set mode line format.
    mode-line-position
 
    ;; Add information for syntax checking.
-   (:eval (get-flycheck-mode-line-with-icon)) " "
+   (:eval (zni/get-flycheck-mode-line-with-icon)) " "
 
    ;; The default values for the next block are:
    ;;(project-mode-line project-mode-line-format)
    ;; (vc-mode vc-mode)
    ;; I want these to be evaluated online, to avoid out-of-dated version
    ;; display.
-   (:eval (get-vc-mode-with-icon))
-   (:eval (get-project-mode-with-icon))
+   (:eval (zni/get-vc-mode-with-icon))
+   (:eval (zni/get-project-mode-with-icon))
    ;;
 
    "  " mode-line-modes mode-line-misc-info
@@ -1257,7 +1257,7 @@ Linux and Windows by default. The directory can be modified
 by =conf-table=.
 
 #+begin_src emacs-lisp :var conf-table=conf-table
-  (let ((dir (get-conf! "backup-dir")))
+  (let ((dir (zni/get-conf! "backup-dir")))
     (if (equal dir "default")
         (progn
           (if (eq 'gnu/linux system-type)
@@ -1480,10 +1480,10 @@ Enable Python, C, C++ and D languages.
 Run these codes without prompting.
 
 #+begin_src emacs-lisp
-  (defun my-org-confirm-babel-evaluate (lang body)
+  (defun zni/org-confirm-babel-evaluate (lang body)
     (not (member lang '("C" "C++" "python" "emacs-lisp" "latex" "dot")))
     )
-  (setq org-confirm-babel-evaluate 'my-org-confirm-babel-evaluate)
+  (setq org-confirm-babel-evaluate 'zni/org-confirm-babel-evaluate)
 #+end_src
 
 **** Python setting for babel
@@ -1498,7 +1498,7 @@ in python mode settings.
 #+begin_src emacs-lisp :var conf-table=conf-table
   ;; Use string= for string comparasion!
   ;; (eq "str" "str") returns nil.
-  (let ((interpreter (get-conf! "python-interpreter")))
+  (let ((interpreter (zni/get-conf! "python-interpreter")))
     (if (string= interpreter "default")
         (if (eq 'windows-nt system-type)
             (setq org-babel-python-command "ipython")
@@ -1520,7 +1520,7 @@ Do not re-execute the source code blocks during export.
 **** Toggle blocks
 Use ~C-<tab>~ for toggle hiding of the buffer, ~C-~`~ for toggle the
 current block. This is to achieve consistent experience with
-~hs-toggle-buffer~ and ~hs-toggle-hidding~ function.
+~zni/hs-toggle-buffer~ and ~hs-toggle-hidding~ function.
 
 #+begin_src emacs-lisp
   (add-hook 'org-mode-hook
@@ -1591,14 +1591,14 @@ same as the background. We can automatically run this procedure
 by function =advice-add= (see [[https://emacs.stackexchange.com/a/41250/38157][this stackexchange answer]]).
 
 #+begin_src emacs-lisp
-  (defun hide-org-indent-leading-stars (&optional theme)
+  (defun zni/hide-org-indent-leading-stars (&optional theme)
     "Hide the leading stars generated by org-indent mode."
     (when (member 'org-indent (face-list))
     (set-face-attribute 'org-indent nil
                         :foreground (face-attribute 'default :background))
     ))
-  (advice-add 'enable-theme :after #'hide-org-indent-leading-stars)
-  (advice-add 'disable-theme :after #'hide-org-indent-leading-stars)
+  (advice-add 'enable-theme :after #'zni/hide-org-indent-leading-stars)
+  (advice-add 'disable-theme :after #'zni/hide-org-indent-leading-stars)
 #+end_src
 
 **** Missing fonts in LaTeX formula images
@@ -1651,11 +1651,11 @@ Preview latex equations.
       (add-hook 'markdown-mode-hook #'latex-to-svg-for-markdown-mode)
       (add-hook 'markdown-ts-mode-hook #'latex-to-svg-for-markdown-mode)
       )
-  (defun my/latex-to-svg-markdown-setup ()
+  (defun zni/latex-to-svg-markdown-setup ()
     (setq-local latex-to-svg-frontend-rescale-inline 1.20
                 latex-to-svg-frontend-rescale-display 1.25)
     (latex-to-svg-for-markdown-mode 1))
-  (add-hook 'markdown-ts-mode-hook #'my/latex-to-svg-markdown-setup)
+  (add-hook 'markdown-ts-mode-hook #'zni/latex-to-svg-markdown-setup)
   (setq latex-to-svg-frontend-editing-preview nil)
 #+end_src
 
@@ -1701,7 +1701,7 @@ Enable ~hs-minor-mode~ for all prog modes.
 Show different fonts for overlay.
 
 #+begin_src emacs-lisp
-  (defun hs-display-overlay (ov)
+  (defun zni/hs-display-overlay (ov)
     "Display custom indicator for hidden code indicated by OV."
       (let* ((ellipsis (if (char-displayable-p ?·) "···" "..."))
   	   (nlines (count-lines (overlay-start ov) (overlay-end ov)))
@@ -1710,7 +1710,7 @@ Show different fonts for overlay.
   			     'org-ellipsis)))
         (overlay-put ov 'display info)))
 
-  (setq hs-set-up-overlay #'hs-display-overlay)
+  (setq hs-set-up-overlay #'zni/hs-display-overlay)
 #+end_src
 
 ***** Toggle hidding shortcut
@@ -1729,29 +1729,29 @@ Use ~C-`~ for toggle hiding.
 Use ~S-<tab>~ for Org-style folding.
 
 #+begin_src emacs-lisp
-  (defvar-local hs-toggle-state 'hide-all "Record block hide-show status.")
+  (defvar-local zni--hs-toggle-state 'hide-all "Record block hide-show status.")
 
-  (defun hs-toggle-buffer ()
+  (defun zni/hs-toggle-buffer ()
     "Toggle Hide-show status in the current buffer.
   The status will switch between `hide-all`, `show-all`."
     (interactive)
-    (unless (eq last-command 'hs-toggle-buffer)
-      (setq hs-toggle-state 'hide-all)
+    (unless (eq last-command 'zni/hs-toggle-buffer)
+      (setq zni--hs-toggle-state 'hide-all)
       )
     (cond
-     ((eq hs-toggle-state 'hide-all)
+     ((eq zni--hs-toggle-state 'hide-all)
       (hs-hide-all)
-      (setq hs-toggle-state 'show-all))
-     ((eq hs-toggle-state 'show-all)
+      (setq zni--hs-toggle-state 'show-all))
+     ((eq zni--hs-toggle-state 'show-all)
       (hs-show-all)
-      (setq hs-toggle-state 'hide-all))
+      (setq zni--hs-toggle-state 'hide-all))
      )
     )
 
   (add-hook 'prog-mode-hook
             (lambda () (local-set-key
                         (kbd "C-<tab>")
-                        'hs-toggle-buffer)))
+                        'zni/hs-toggle-buffer)))
 #+end_src
 
 **** Lsp
@@ -1852,7 +1852,7 @@ using utf-8 char ~⌛~, and may not be properly displayed on some
 platforms.
 
 #+begin_src emacs-lisp
-  (if (all-the-icons-available)
+  (if (zni/all-the-icons-available)
       (setq lsp-progress-prefix
   	  (all-the-icons-faicon "hourglass-half"
   				:face '(:height 0.8 :family "FontAwesome")
@@ -1878,7 +1878,7 @@ Set icons for lsp headerline arrow. These is to avoid unproper display
 of ">" sign on some platforms.
 
 #+begin_src emacs-lisp
-  (unless (all-the-icons-available)
+  (unless (zni/all-the-icons-available)
     (setq lsp-headerline-arrow " >")
     )
 #+end_src
@@ -1962,7 +1962,7 @@ Use ~C-c C-c~ to eval region or buffer, depending on whether the
 selected region is active.
 
 #+begin_src emacs-lisp
-  (defun eval-region-or-buffer ()
+  (defun zni/eval-region-or-buffer ()
     "Evaluate the region if it is active, else eval the buffer."
     (interactive)
     (message "Evaluating region or buffer...")
@@ -1973,21 +1973,21 @@ selected region is active.
 
   (add-hook 'emacs-lisp-mode-hook
             (lambda () (local-set-key (kbd "\C-c\C-c")
-                                      'eval-region-or-buffer)))
+                                      'zni/eval-region-or-buffer)))
 #+end_src
 
 Press ~<f5>~ to save all buffers and run the region or buffer.
 
 #+begin_src emacs-lisp
-  (defun save-and-eval-region-or-buffer () (interactive)
+  (defun zni/save-and-eval-region-or-buffer () (interactive)
          "Save all buffers, kill current python buffer and run
     current buffer or selection."
          (save-some-buffers '(4))
-         (eval-region-or-buffer))
+         (zni/eval-region-or-buffer))
   (add-hook 'emacs-lisp-mode-hook
             (lambda () (local-set-key
                         (kbd "<f5>")
-                        'save-and-eval-region-or-buffer)))
+                        'zni/save-and-eval-region-or-buffer)))
 #+end_src
 
 ** Python mode
@@ -1998,14 +1998,14 @@ Use ~python-ts-mode~ when tree-sitter support and the Python grammar are
 available on the machine; otherwise stay with ~python-mode~.
 
 #+begin_src emacs-lisp
-  (defun python-treesit-ready-p ()
+  (defun zni/python-treesit-ready-p ()
     "Return non-nil if tree-sitter can be used for Python on this machine."
     (and (require 'treesit nil t)
          (fboundp 'treesit-available-p)
          (treesit-available-p)
          (treesit-language-available-p 'python)))
 
-  (when (python-treesit-ready-p)
+  (when (zni/python-treesit-ready-p)
     (if (boundp 'treesit-enabled-modes)
         ;; Emacs 31.1+: the official option.  It must be set with
         ;; `setopt' (or Customize).
@@ -2027,7 +2027,7 @@ chapter.
 #+begin_src emacs-lisp :var conf-table=conf-table
   ;; Use string= for string comparasion!
   ;; (eq "str" "str") returns nil.
-  (let ((interpreter (get-conf! "python-interpreter")))
+  (let ((interpreter (zni/get-conf! "python-interpreter")))
     (if (string= interpreter "default")
         (if (eq 'windows-nt system-type)
             (setq python-shell-interpreter "ipython"
@@ -2042,7 +2042,7 @@ chapter.
 Set python interpreter interactively.
 
 #+begin_src emacs-lisp
-  (defun set-python-interpreter ()
+  (defun zni/set-python-interpreter ()
     "Set the python interpreter for the current buffer."
     (interactive)
     (setq-local python-shell-interpreter
@@ -2062,14 +2062,14 @@ display the code which is being executed.
 The code in this block is inspired by code from ~elpy-shell.el~.
 
 #+begin_src emacs-lisp
-  (defun python-shell-insert-and-font-lock (string face)
+  (defun zni--python-shell-insert-and-font-lock (string face)
     "Inject STRING into the Python shell buffer."
     (let ((from-point (point)))
       (insert string)
       (add-text-properties from-point (point)
   			 (list 'front-sticky t 'font-lock-face face))))
 
-  (defun python-shell-append-to-shell-output (string &optional prepend-cont-prompt)
+  (defun zni--python-shell-append-to-shell-output (string &optional prepend-cont-prompt)
     "Append the given STRING to the output of the Python shell buffer.
 
   Unless NO-FONT-LOCK is set, formats STRING as shell input.
@@ -2091,24 +2091,24 @@ The code in this block is inspired by code from ~elpy-shell.el~.
                      (prompt (concat (make-string (max 0 (- column 6)) ? ) "... "))
                      (lines (split-string string "\n")))
                 (goto-char mark-point)
-                (python-shell-insert-and-font-lock
+                (zni--python-shell-insert-and-font-lock
                  (car lines) 'comint-highlight-input)
                 (when (cdr lines)
                     ;; no additional newline at end for multiline
                     (dolist (line (cdr lines))
                       (insert "\n")
                       (let ((from-point (point)))
-                        (python-shell-insert-and-font-lock
+                        (zni--python-shell-insert-and-font-lock
                          prompt 'comint-highlight-prompt)
                         (add-text-properties
                          from-point (point)
                          '(field output inhibit-line-move-field-capture t
                                  rear-nonsticky t)))
-                      (python-shell-insert-and-font-lock
+                      (zni--python-shell-insert-and-font-lock
                        line 'comint-highlight-input)))
                   ;; but put one for single line
                   (insert "\n"))
-            (python-shell-insert-and-font-lock
+            (zni--python-shell-insert-and-font-lock
              string 'comint-highlight-input))
           (set-marker (process-mark process) (point)))))))
 
@@ -2119,17 +2119,17 @@ The code in this block is inspired by code from ~elpy-shell.el~.
 Run python with echo in the python shell.
 
 #+begin_src emacs-lisp
-  (defun python-shell-send-region-with-echo (start end &optional msg no-cookie)
+  (defun zni--python-shell-send-region-with-echo (start end &optional msg no-cookie)
     "Send the region delimited by START and END to Python process with shell
   echo output."
-      (python-shell-append-to-shell-output (buffer-substring start end) t)
+      (zni--python-shell-append-to-shell-output (buffer-substring start end) t)
       (python-shell-send-region start end t msg no-cookie)
   )
 
-  (defun python-shell-send-buffer-with-echo (buffer-name &optional send-main msg)
+  (defun zni--python-shell-send-buffer-with-echo (buffer-name &optional send-main msg)
     "Send the current buffer to Python process with shell echoing running
   BUFFER-NAME."
-    (python-shell-append-to-shell-output
+    (zni--python-shell-append-to-shell-output
      (if send-main
          (format "<running \"%s\">" buffer-name)
          (format "<running \"%s\" without main block>" buffer-name)
@@ -2149,10 +2149,10 @@ not active now, lsp-mode is used by default.
 Use ~S-<tab>~ for Org-style folding.
 
 #+begin_src emacs-lisp
-  (defvar-local hs-toggle-state 'hide-all
+  (defvar-local zni--hs-toggle-state 'hide-all
     "Record python block hide-show status.")
 
-  (defun python-hs-outline ()
+  (defun zni/python-hs-outline ()
     "Only show function and class declarations in Python (hide their bodies)."
     (interactive)
     (hs-show-all)
@@ -2167,14 +2167,14 @@ Use ~S-<tab>~ for Org-style folding.
             (forward-line 1)))))
     (message "Show Python outline"))
 
-  (defun python-hs-all ()
+  (defun zni/python-hs-all ()
     "Show everything in Python buffer."
     (interactive)
     (hs-show-all)
     (message "Show all blocks")
     )
 
-  (defun python-hs-top-level ()
+  (defun zni/python-hs-top-level ()
     "Show only top-level Python function and class declarations."
     (interactive)
     (save-excursion
@@ -2183,31 +2183,31 @@ Use ~S-<tab>~ for Org-style folding.
     (message "Hide all blocks")
     )
 
-  (defun python-hs-toggle-buffer ()
+  (defun zni/python-hs-toggle-buffer ()
     "Toggle Hide-show status in Python.
   If called multiple times, the status will switch between `hide-all`,
   `show-outline`, `show-all`."
     (interactive)
-    (unless (eq last-command 'python-hs-toggle-buffer)
-      (setq hs-toggle-state 'hide-all)
+    (unless (eq last-command 'zni/python-hs-toggle-buffer)
+      (setq zni--hs-toggle-state 'hide-all)
       )
     (cond
-     ((eq hs-toggle-state 'hide-all)
-      (python-hs-top-level)
-      (setq hs-toggle-state 'outline))
-     ((eq hs-toggle-state 'outline)
-      (python-hs-outline)
-      (setq hs-toggle-state 'show-all))
-     ((eq hs-toggle-state 'show-all)
-      (python-hs-all)
-      (setq hs-toggle-state 'hide-all))
+     ((eq zni--hs-toggle-state 'hide-all)
+      (zni/python-hs-top-level)
+      (setq zni--hs-toggle-state 'outline))
+     ((eq zni--hs-toggle-state 'outline)
+      (zni/python-hs-outline)
+      (setq zni--hs-toggle-state 'show-all))
+     ((eq zni--hs-toggle-state 'show-all)
+      (zni/python-hs-all)
+      (setq zni--hs-toggle-state 'hide-all))
      )
     )
 
   (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "C-<tab>")
-                        'python-hs-toggle-buffer)))
+                        'zni/python-hs-toggle-buffer)))
 #+end_src
 
 ***** Overlay style
@@ -2219,7 +2219,7 @@ One of the reasons is the default symbol ~...~ may lead to ambiguity in
 python, so a different representation shall be used.
 
 #+begin_src emacs-lisp
-  (defun python-hs-display-code-line-counts (ov)
+  (defun zni--python-hs-display-code-line-counts (ov)
     "Display custom indicator for hidden code indicated by OV."
     (let* ((ellipsis-str
   	  (format " %s " (if (and (char-displayable-p ?⤸)
@@ -2241,7 +2241,7 @@ python, so a different representation shall be used.
   (add-hook 'python-base-mode-hook
             (lambda ()
               (setq-local hs-set-up-overlay
-                          #'python-hs-display-code-line-counts)))
+                          #'zni--python-hs-display-code-line-counts)))
 #+end_src
 
 **** LSP
@@ -2326,7 +2326,7 @@ Navigation functions taken from ~elpy~.
 
 ***** Shift left-and-right
 #+begin_src emacs-lisp
-  (defun elpy-nav-normalize-region ()
+  (defun zni--elpy-nav-normalize-region ()
     "If the first or last line are not fully selected, select them
   completely."
     (let ((beg (region-beginning))
@@ -2338,7 +2338,7 @@ Navigation functions taken from ~elpy~.
       (unless (= (point) (line-beginning-position))
         (end-of-line))))
 
-  (defun elpy-nav-indent-shift-right (&optional _count)
+  (defun zni/elpy-nav-indent-shift-right (&optional _count)
     "Shift current line by COUNT columns to the right.
 
   COUNT defaults to `python-indent-offset'.
@@ -2346,13 +2346,13 @@ Navigation functions taken from ~elpy~.
     (interactive)
     (if (use-region-p)
         (progn
-          (elpy-nav-normalize-region)
+          (zni--elpy-nav-normalize-region)
           (python-indent-shift-right
   	 (region-beginning) (region-end) current-prefix-arg))
       (python-indent-shift-right
        (line-beginning-position) (line-end-position) current-prefix-arg)))
 
-  (defun elpy-nav-indent-shift-left (&optional _count)
+  (defun zni/elpy-nav-indent-shift-left (&optional _count)
     "Shift current line by COUNT columns to the left.
 
   COUNT defaults to `python-indent-offset'.
@@ -2360,7 +2360,7 @@ Navigation functions taken from ~elpy~.
     (interactive)
     (if (use-region-p)
         (progn
-          (elpy-nav-normalize-region)
+          (zni--elpy-nav-normalize-region)
           (python-indent-shift-left
   	 (region-beginning) (region-end) current-prefix-arg))
       (python-indent-shift-left
@@ -2370,27 +2370,27 @@ Navigation functions taken from ~elpy~.
 ***** Shift up-and-down
 
 #+begin_src emacs-lisp
-  (defun elpy-nav-move-line-or-region-down (&optional beg end)
+  (defun zni/elpy-nav-move-line-or-region-down (&optional beg end)
     "Move the current line or active region down."
     (interactive
      (if (use-region-p)
          (list (region-beginning) (region-end))
        (list nil nil)))
     (if beg
-        (elpy--nav-move-region-vertically beg end 1)
-      (elpy--nav-move-line-vertically 1)))
+        (zni--elpy-nav-move-region-vertically beg end 1)
+      (zni--elpy-nav-move-line-vertically 1)))
 
-  (defun elpy-nav-move-line-or-region-up (&optional beg end)
+  (defun zni/elpy-nav-move-line-or-region-up (&optional beg end)
     "Move the current line or active region down."
     (interactive
      (if (use-region-p)
          (list (region-beginning) (region-end))
        (list nil nil)))
     (if beg
-        (elpy--nav-move-region-vertically beg end -1)
-      (elpy--nav-move-line-vertically -1)))
+        (zni--elpy-nav-move-region-vertically beg end -1)
+      (zni--elpy-nav-move-line-vertically -1)))
 
-  (defun elpy--nav-move-line-vertically (dir)
+  (defun zni--elpy-nav-move-line-vertically (dir)
     "Move the current line vertically in direction DIR."
     (let* ((beg (point-at-bol))
            (end (point-at-bol 2))
@@ -2401,7 +2401,7 @@ Navigation functions taken from ~elpy~.
         (insert region))
       (goto-char (+ (point) col))))
 
-  (defun elpy--nav-move-region-vertically (beg end dir)
+  (defun zni--elpy-nav-move-region-vertically (beg end dir)
     "Move the current region vertically in direction DIR."
     (let* ((point-before-mark (< (point) (mark)))
            (beg (save-excursion
@@ -2432,22 +2432,22 @@ Navigation functions taken from ~elpy~.
   (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "M-<down>")
-                        'elpy-nav-move-line-or-region-down)))
+                        'zni/elpy-nav-move-line-or-region-down)))
 
   (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "M-<up>")
-                        'elpy-nav-move-line-or-region-up)))
+                        'zni/elpy-nav-move-line-or-region-up)))
 
   (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "M-<left>")
-                        'elpy-nav-indent-shift-left)))
+                        'zni/elpy-nav-indent-shift-left)))
 
   (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "M-<right>")
-                        'elpy-nav-indent-shift-right)))
+                        'zni/elpy-nav-indent-shift-right)))
 #+end_src
 
 **** Python run buffer or region
@@ -2456,11 +2456,11 @@ Navigation functions taken from ~elpy~.
 These are the helper functions.
 
 #+begin_src emacs-lisp
-  (defun python-check-shell-ready ()
+  (defun zni--python-check-shell-ready ()
     "Check if the python shell is ready."
     (accept-process-output (get-buffer-process (python-shell-get-buffer)) 1))
 
-  (defun python-shell-stop-process ()
+  (defun zni--python-shell-stop-process ()
     "Stop the running python process."
     (let ((pybuf (python-shell-get-buffer))
   	(i 0))
@@ -2475,15 +2475,15 @@ These are the helper functions.
       )
     )
 
-  (defun python-run-buffer-or-selected-region-helper (&optional send-main)
+  (defun zni--python-run-buffer-or-selected-region-helper (&optional send-main)
     "Run the current buffer or the selected region."
     (let ((default-directory (or (projectile-project-root) default-directory)))
       (run-python)
       )
-    (python-check-shell-ready)
+    (zni--python-check-shell-ready)
     (if (use-region-p)
-        (python-shell-send-region-with-echo (region-beginning) (region-end))
-      (python-shell-send-buffer-with-echo (buffer-name) send-main)
+        (zni--python-shell-send-region-with-echo (region-beginning) (region-end))
+      (zni--python-shell-send-buffer-with-echo (buffer-name) send-main)
       )
     (python-shell-switch-to-shell)
     )
@@ -2497,14 +2497,14 @@ be executed unless a prefix argument is provided. Bind this funciton
 to ~C-c C-c~.
 
 #+begin_src emacs-lisp
-  (defun python-run-buffer-or-selected-region ()
+  (defun zni/python-run-buffer-or-selected-region ()
     "Run the current buffer or the selected region."
     (interactive)
-    (python-run-buffer-or-selected-region-helper current-prefix-arg))
+    (zni--python-run-buffer-or-selected-region-helper current-prefix-arg))
 
   (add-hook 'python-base-mode-hook
             (lambda () (local-set-key (kbd "C-c C-c")
-                                      'python-run-buffer-or-selected-region)))
+                                      'zni/python-run-buffer-or-selected-region)))
 #+end_src
 
 Press ~<f9>~ to run the whole buffer or the selected region.
@@ -2520,14 +2520,14 @@ buffer.
 
 #+begin_src emacs-lisp
 
-  (defun python-rerun () (interactive)
+  (defun zni/python-rerun () (interactive)
          "Kill python shell and run current buffer or selection."
-         (python-shell-stop-process)
-         (python-run-buffer-or-selected-region-helper '(4))
+         (zni--python-shell-stop-process)
+         (zni--python-run-buffer-or-selected-region-helper '(4))
          )
   (add-hook 'python-base-mode-hook
             (lambda () (local-set-key (kbd "C-<f9>")
-                                      'python-rerun)))
+                                      'zni/python-rerun)))
 #+end_src
 
 ***** Save all and run buffer or selected region
@@ -2544,16 +2544,16 @@ Press ~C-<f5>~ to save all files, kill the current python buffer and
 run the whole buffer or the selected region.
 
 #+begin_src emacs-lisp
-  (defun python-save-and-rerun () (interactive)
+  (defun zni/python-save-and-rerun () (interactive)
          "Save all buffers, kill current python buffer and run
   current buffer or selection."
          (save-some-buffers '(4))
-         (python-rerun)
+         (zni/python-rerun)
          )
   (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "C-<f5>")
-                        'python-save-and-rerun)))
+                        'zni/python-save-and-rerun)))
 #+end_src
 
 **** Autopep8
@@ -2564,7 +2564,7 @@ autopep8=. The following code is inspired by [[https://gist.github.com/whirm/612
 
 #+begin_src emacs-lisp
   ;; See https://gist.github.com/whirm/6122031 for reference.
-  (defun autopep8 ()
+  (defun zni/autopep8 ()
     "Formats python code to conform the the PEP 8 style guide."
     (interactive)
     (cl-assert (derived-mode-p 'python-mode) nil
@@ -2585,7 +2585,7 @@ Use ~C-c C-t~ to test the current test funciton or file, ~C-u C-c C-t~ to
 test the whole project.
 
 #+begin_src emacs-lisp
-  (defun python-unittest (&optional whole-project)
+  (defun zni/python-unittest (&optional whole-project)
     "Run Python unittest based on cursor position.
 
   If called without a prefix argument, run the current test method if the cursor is on one,
@@ -2612,7 +2612,7 @@ test the whole project.
   ;; C-u C-c C-t: Run the entire test suite for the project"
   (add-hook 'python-base-mode-hook
           (lambda ()
-            (local-set-key (kbd "C-c C-t") #'python-unittest)))
+            (local-set-key (kbd "C-c C-t") #'zni/python-unittest)))
 #+end_src
 
 *** Troubleshooting
@@ -2653,7 +2653,7 @@ Pylsp becomes very slow when dealing with large libraries such as Transformers, 
   (use-package lsp-pyright
   :ensure t)
 
-  (defun python-select-lsp ()
+  (defun zni/python-select-lsp ()
     "Choose between pylsp and pyright for python lsp."
     (if (and (locate-dominating-file default-directory "pyrightconfig.json")
   	   (executable-find "pyright-langserver"))
@@ -2665,7 +2665,7 @@ Pylsp becomes very slow when dealing with large libraries such as Transformers, 
       (lsp-deferred))
     )
 
-  (add-hook 'python-base-mode-hook #'python-select-lsp)
+  (add-hook 'python-base-mode-hook #'zni/python-select-lsp)
 #+end_src
 
 **** COMMENT Lsp issue
@@ -2691,10 +2691,10 @@ Use ~C++-mode~ for ~.h~ files.
   (add-to-list 'auto-mode-alist '("\\.h\\'" . c++-mode))
 #+end_src
 
-Use ~cpp-mode~ as name alias for ~c++-mode~.
+Use ~zni/cpp-mode~ as name alias for ~c++-mode~.
 
 #+begin_src emacs-lisp
-  (defalias 'cpp-mode 'c++-mode)
+  (defalias 'zni/cpp-mode 'c++-mode)
 #+end_src
 
 **** Indentation
@@ -2711,9 +2711,9 @@ Use space for indentation.
 Do not indent namespace in c++ mode.
 
 #+begin_src emacs-lisp
-  (defun cancel-c++-namespace-indentation ()
+  (defun zni/cancel-c++-namespace-indentation ()
     (c-set-offset 'innamespace [0]))
-  (add-hook 'c++-mode-hook 'cancel-c++-namespace-indentation)
+  (add-hook 'c++-mode-hook 'zni/cancel-c++-namespace-indentation)
 #+end_src
 
 *** Minor mode settings
@@ -2839,7 +2839,7 @@ Use ~C-c m~ to expand rust macros.
 Use ~C-c i~ to show/hide inlay hints.
 
 #+begin_src emacs-lisp
-  (defun rust-inlay-hints () (interactive)
+  (defun zni/rust-inlay-hints () (interactive)
          "Switch between lsp-inlay-hints-mode."
          (if lsp-inlay-hints-mode
              (progn (lsp-inlay-hints-mode -1))
@@ -2868,7 +2868,7 @@ Use ~C-c i~ to show/hide inlay hints.
   (add-hook 'rust-mode-hook
             (lambda () (local-set-key
                         (kbd "C-c i")
-                        'rust-inlay-hints)))
+                        'zni/rust-inlay-hints)))
 #+end_src
 
 **** COMMENT Eglot
@@ -2890,7 +2890,7 @@ Disable inlay hints by default, and use ~C-c i~ to show/hide inlay hints.
 Press ~<f9>~ to save all buffers and run command ~rust-compile~.
 
 #+begin_src emacs-lisp
-  (defun rust-save-and-compile (&optional arg) (interactive "P")
+  (defun zni/rust-save-and-compile (&optional arg) (interactive "P")
          "Save all buffers, and run `rust-compile`."
          (save-some-buffers '(4))
          (rust-compile)
@@ -2898,20 +2898,20 @@ Press ~<f9>~ to save all buffers and run command ~rust-compile~.
   (add-hook 'rust-mode-hook
             (lambda () (local-set-key
                         (kbd "<f9>")
-                        'rust-save-and-compile)))
+                        'zni/rust-save-and-compile)))
 #+end_src
 
 Press ~C-<f9>~ to save all buffers and run command ~rust-compile-release~.
 
 #+begin_src emacs-lisp
-  (defun rust-save-and-compile-release () (interactive)
+  (defun zni/rust-save-and-compile-release () (interactive)
          "Save all buffers, and run `rust-compile-release`."
          (save-some-buffers '(4))
          (rust-compile-release))
   (add-hook 'rust-mode-hook
             (lambda () (local-set-key
                         (kbd "C-<f9>")
-                        'rust-save-and-compile-release)))
+                        'zni/rust-save-and-compile-release)))
 #+end_src
 
 ***** Rust run
@@ -2920,7 +2920,7 @@ Press ~<f5>~ to save all buffers and run command ~rust-run~. If an prefix
 argument is given, run command ~rust-run-clippy~.
 
 #+begin_src emacs-lisp
-  (defun rust-save-and-run (&optional arg) (interactive "P")
+  (defun zni/rust-save-and-run (&optional arg) (interactive "P")
          "Save all buffers, and run `rust-run`."
          (save-some-buffers '(4))
          (if arg (rust-run-clippy)
@@ -2929,20 +2929,20 @@ argument is given, run command ~rust-run-clippy~.
   (add-hook 'rust-mode-hook
             (lambda () (local-set-key
                         (kbd "<f5>")
-                        'rust-save-and-run)))
+                        'zni/rust-save-and-run)))
 #+end_src
 
 Press ~C-<f5>~ to save all buffers and run command ~rust-run-release~.
 
 #+begin_src emacs-lisp
-  (defun rust-save-and-run-release () (interactive)
+  (defun zni/rust-save-and-run-release () (interactive)
          "Save all buffers, and run `rust-run-release`."
          (save-some-buffers '(4))
          (rust-run-release))
   (add-hook 'rust-mode-hook
             (lambda () (local-set-key
                         (kbd "C-<f5>")
-                        'rust-save-and-run-release)))
+                        'zni/rust-save-and-run-release)))
 #+end_src
 
 ***** Rust test
@@ -2964,7 +2964,7 @@ not what I want. A basic solution is given on [[https://github.com/emacs-lsp/lsp
 detailed discussion can be found on [[https://tony-zorman.com/posts/fixing-lsp-mode.html][this site]].
 
 #+begin_src emacs-lisp
-(defun syntax-highlight-string (str mode)
+(defun zni--syntax-highlight-string (str mode)
   "Syntax highlight STR in MODE."
   (with-temp-buffer
     (insert str)
@@ -2983,7 +2983,7 @@ detailed discussion can be found on [[https://tony-zorman.com/posts/fixing-lsp-m
 (with-eval-after-load 'lsp-rust
   ;; extract and show short signature for rust-analyzer
   (cl-defmethod lsp-clients-extract-signature-on-hover (contents (_server-id (eql rust-analyzer)))
-    (syntax-highlight-string
+    (zni--syntax-highlight-string
      (let* ((value (if lsp-use-plists (plist-get contents :value) (gethash "value" contents)))
             (groups (--partition-by (s-blank? it) (s-lines (s-trim value))))
             (mod-group (cond ((s-equals? "```rust" (car (-fifth-item groups))) (-third-item groups))
@@ -3045,12 +3045,9 @@ Lsp mode settings for ~qml-mode~.
               (when (executable-find "qmlls")
                 (lsp))))
 
-  ;; Set path for qmlls executable.
-  (setq qml-lsp-client-path "qmlls")
-
   (lsp-register-client
    (make-lsp-client
-    :new-connection (lsp-stdio-connection (list qml-lsp-client-path))
+    :new-connection (lsp-stdio-connection (list "qmlls"))
     :major-modes '(qml-mode)
     :server-id 'qmlls))
 #+end_src
@@ -3072,7 +3069,7 @@ Enable highlight indentation for qml.
 Press ~[f9]~ for compiling in project root using makefile.
 
 #+begin_src emacs-lisp
-  (defun make-from-project-root ()
+  (defun zni/make-from-project-root ()
     "Run makefile from project root without confirmation."
     (interactive)
     (let ((default-directory (or (projectile-project-root default-directory))))
@@ -3082,7 +3079,7 @@ Press ~[f9]~ for compiling in project root using makefile.
 
   (add-hook 'qml-mode-hook
             (lambda () (local-set-key [f9]
-                                      'make-from-project-root)))
+                                      'zni/make-from-project-root)))
 #+end_src
 
 **** Save and make from project root
@@ -3090,7 +3087,7 @@ Press ~[f9]~ for compiling in project root using makefile.
 Press ~[f5]~ for saving and compiling in project root.
 
 #+begin_src emacs-lisp
-  (defun save-and-make-from-project-root ()
+  (defun zni/save-and-make-from-project-root ()
     "Save all buffers and run makefile from project root without confirmation."
     (interactive)
     (save-some-buffers '(4))
@@ -3101,7 +3098,7 @@ Press ~[f5]~ for saving and compiling in project root.
 
   (add-hook 'qml-mode-hook
             (lambda () (local-set-key [f5]
-                                      'save-and-make-from-project-root)))
+                                      'zni/save-and-make-from-project-root)))
 #+end_src
 
 ** Graphviz dot mode
@@ -3331,7 +3328,7 @@ the agent.
 
 #+begin_src emacs-lisp
   (with-eval-after-load 'gptel
-    (defun gptel-tool-now ()
+    (defun zni/gptel-tool-now ()
       "Return current system time."
       (format-time-string "%Y-%m-%d %H:%M:%S %Z"))
 
@@ -3339,7 +3336,7 @@ the agent.
           (list
            (gptel-make-tool
             :name "now"
-            :function #'gptel-tool-now
+            :function #'zni/gptel-tool-now
             :description "Get current date, time and timezone. You MUST call this tool when user asks what time it is."
             :args nil)))
 #+end_src
