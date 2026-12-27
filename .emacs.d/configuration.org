@@ -1476,13 +1476,15 @@ Preview latex equations.
 *** Markdown appear
 
 Reveal Markdown source at point and preview math in Emacs
-markdown-ts-mode.
+~markdown-ts-mode~ for emacs version >= 31.
 
 #+begin_src emacs-lisp
+  (when (>= emacs-major-version 31)
   (use-package markdown-ts-appear
     :ensure t
     :hook (markdown-ts-mode . markdown-ts-appear-mode)
     )
+  )
 #+end_src
 
 ** Prog mode
