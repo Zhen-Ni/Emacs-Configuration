@@ -88,18 +88,11 @@ Set =user-full-name.=
 Add melpa to package management system.
 
 #+begin_src emacs-lisp
-  ;; Added by Package.el. This must come before configurations
-  ;; of installed packages. Don't delete this line. If you
-  ;; don't want it, just comment it out by adding a semicolon
-  ;; to the start of the line. You may delete these
-  ;; explanatory comments.
-  (require 'package)
   (setq package-archives
         '(("gnu" . "https://mirrors.ustc.edu.cn/elpa/gnu/")
           ("nongnu" . "https://mirrors.ustc.edu.cn/elpa/nongnu/")
           ("melpa" . "https://mirrors.ustc.edu.cn/elpa/melpa/")
           ("melpa-stable" . "https://mirrors.ustc.edu.cn/elpa/melpa-stable/")))
-  (package-initialize)
 #+end_src
 
 #+RESULTS:
@@ -107,14 +100,6 @@ Add melpa to package management system.
 *** Use use-package
 
 Since version 29, ~use-package~ has been built into Emacs.
-
-For any reasons if =use-package= needs installation, the following code
-can be used.
-
-#+begin_src emacs-lisp
-  ;; (unless (package-installed-p 'use-package)
-  ;;   (package-install 'use-package))
-#+end_src
 
 Package ~keyring~ is essential for installing other packages. Otherwise, can
 use `(setq package-check-signature nil)` as a solution. See [[https://elpa.gnu.org/packages/gnu-elpa-keyring-update.html][this
@@ -153,7 +138,6 @@ Make sure dashboard is installed.
 Dashboard settings.
 
 #+begin_src emacs-lisp
-  ; (require 'dashboard) ;; not necessray as use-package is used
   (dashboard-setup-startup-hook)
   (setq dashboard-banner-logo-title "Nice day!")
   (setq dashboard-startup-banner 'official) ;;
@@ -237,7 +221,7 @@ Turn off the annoying bell.
 Replace yes-no answers with y-n.
 
 #+begin_src emacs-lisp
-  (fset 'yes-or-no-p 'y-or-n-p)
+  (setq use-short-answers t)
 #+end_src
 
 Stop always popping warning messages.
@@ -445,14 +429,6 @@ mouse.
   (global-set-key (kbd "<mouse-2>") 'scroll-bar-mode)
 #+end_src
 
-**** COMMENT Show line numbers
-
-Show line numbers on the left of the window.
-
-#+begin_src emacs-lisp
-  (global-display-line-numbers-mode t)
-#+end_src
-
 *** Window split
 
 Window split threshold. If the width of the frame is less than
@@ -528,15 +504,6 @@ Show column number on the bottom of the editor buffer.
   (column-number-mode 1)
 #+end_src
 
-**** Show paren mode
-
-Show matching parentheses. This becomes default behavior since Emacs
-version 28.
-
-#+begin_src emacs-lisp
-  (show-paren-mode 1)
-#+end_src
-
 **** Auto revert mode
 
 Automatically revert buffer if its content is changed
@@ -554,14 +521,6 @@ Enable ~which-key-mode~ by default.
 
 #+begin_src emacs-lisp
   (which-key-mode t)
-#+end_src
-
-**** COMMENT Delete selection mode
-
-+Delete the selected region if text entered.+ Disabled.
-
-#+begin_src emacs-lisp
-  ;; (delete-selection-mode t)
 #+end_src
 
 *** Recent files
@@ -692,7 +651,6 @@ This mode is not suggested to be activated by default using
 
 #+begin_src emacs-lisp
   (use-package flycheck :ensure t)
-  ;; (global-flycheck-mode)
 #+end_src
 
 *** Rainbow
@@ -727,35 +685,6 @@ Enable this mode in all program modes.
 #+begin_src emacs-lisp
   (use-package highlight-indentation
     :ensure t :no-require t)
-#+end_src
-
-*** COMMENT Git-gutter
-
-Use ~diff-hl~ instead.
-
-**** Enable git-gutter
-
-Display file changes if a git repository is found.
-
-#+begin_src emacs-lisp
-  (use-package git-gutter :ensure t)
-  (global-git-gutter-mode t)
-  (custom-set-variables
-   '(git-gutter:update-interval 2))	; Update every 2 seconds
-#+end_src
-
-**** Styles
-
-#+begin_src emacs-lisp
-    (custom-set-variables
-   '(git-gutter:modified-sign " ")
-   '(git-gutter:added-sign " ")
-   '(git-gutter:deleted-sign "_"))
-
-  (set-face-background 'git-gutter:modified "royal blue")
-  (set-face-background 'git-gutter:added "forest green")
-  (set-face-background 'git-gutter:deleted "salmon")
-  (set-face-foreground 'git-gutter:deleted "red")
 #+end_src
 
 *** Diff-hl
@@ -1302,15 +1231,6 @@ Hide *, ~ and / in org text.
   (setq org-hide-emphasis-markers t)
 #+end_src
 
-**** COMMENT Hide leading stars
-
-+Hide the verbose leading stars before headlines.+
-This feature is automatically enabled by =org-indent-mode=.
-
-#+begin_src emacs-lisp
-  (setq org-hide-leading-stars t)
-#+end_src
-
 **** Org superstar
 
 Use Org superstar mode.
@@ -1469,7 +1389,7 @@ in python mode settings.
 Do not re-execute the source code blocks during export.
 
 #+begin_src emacs-lisp
-  (setq org-export-babel-evaluate nil)
+  (setq org-export-use-babel nil)
 #+end_src
 
 *** Keybindings
@@ -1487,28 +1407,6 @@ current block. This is to achieve consistent experience with
 #+end_src
 
 *** Troubleshooting
-**** COMMENT Indentation
-
-The source code block should presrve the source code's
-indentation. That is, leave the whitespaces as it instead of
-converting them to tabs. However, after editing the source code
-block using =C-c '=, the source code block will be indented
-automatically, and converts spaces to tabs. To disable this
-behaviour, one solution is to disable the source code block from
-automatically indent the codes. The following code works by
-cancelling all indents of source code blocks: ~(setq
-org-src-preserve-indentation nil)~. However, this is not what we
-want as we need an organized structure which indents
-correctly. Another workaround is to disable the =indent-tab-mode= in
-=org-mode=, which forces =org-mode= to use spaces for indentation. The
-drawback of this solution is all leading tabs will become
-whitespaces. And to insert tab in =org-mode=, press =C-q tab=.
-
-#+begin_src emacs-lisp
-  (add-hook 'org-mode-hook
-  (lambda () (setq indent-tabs-mode nil)))
-#+end_src
-
 **** Page-breaklines mode compability
 
 Disable page-breaklines mode because it does not work with
@@ -1957,7 +1855,6 @@ available on the machine; otherwise stay with ~python-mode~.
   (defun zni/python-treesit-ready-p ()
     "Return non-nil if tree-sitter can be used for Python on this machine."
     (and (require 'treesit nil t)
-         (fboundp 'treesit-available-p)
          (treesit-available-p)
          (treesit-language-available-p 'python)))
 
@@ -2228,15 +2125,6 @@ package to install first to enable the lsp mypy checker.
     )
 #+end_src
 
-****** COMMENT Disable docstyle check
-
-Disable docstyle check. Sometimes it's too annoying.
-
-#+begin_src emacs-lisp
-    ;(setq lsp-pylsp-plugins-pydocstyle-enabled nil)
-    ;(setq lsp-pylsp-plugins-pydocstyle-ignore ["D100" "D101" "D102"])
-#+end_src
-
 **** Highlight indentation
 
 Enable highlight indentation for python.
@@ -2348,8 +2236,8 @@ Navigation functions taken from ~elpy~.
 
   (defun zni--elpy-nav-move-line-vertically (dir)
     "Move the current line vertically in direction DIR."
-    (let* ((beg (point-at-bol))
-           (end (point-at-bol 2))
+    (let* ((beg (line-beginning-position))
+           (end (line-beginning-position 2))
            (col (current-column))
            (region (delete-and-extract-region beg end)))
       (forward-line dir)
@@ -2362,12 +2250,12 @@ Navigation functions taken from ~elpy~.
     (let* ((point-before-mark (< (point) (mark)))
            (beg (save-excursion
                   (goto-char beg)
-                  (point-at-bol)))
+                  (line-beginning-position)))
            (end (save-excursion
                   (goto-char end)
                   (if (bolp)
                       (point)
-                    (point-at-bol 2))))
+                    (line-beginning-position 2))))
            (region (delete-and-extract-region beg end)))
       (goto-char beg)
       (forward-line dir)
@@ -2548,7 +2436,6 @@ test the whole project.
   otherwise run all tests in the current file. If called with a prefix argument (C-u),
   run the entire test suite using unittest discovery."
     (interactive "P")
-    ;; (require 'projectile)     ; projectile is already required at startup
     (let* ((file (buffer-file-name))
            (func (python-info-current-defun))
            (project-root (projectile-project-root))
@@ -2593,12 +2480,6 @@ this [[https://github.com/jorgenschaefer/elpy/issues/1729#issuecomment-558204483
 
 #+begin_src emacs-lisp
   (setenv "PYTHONIOENCODING" "utf-8")
-  ;; (add-to-list 'process-coding-system-alist
-  ;;              '("elpy" . (utf-8 . utf-8)))
-  ;; (add-to-list 'process-coding-system-alist
-  ;;              '("python" . (utf-8 . utf-8)))
-  ;; (add-to-list 'process-coding-system-alist
-  ;;              '("flake8" . (utf-8 . utf-8)))
 #+end_src
 
 **** Python lsp
@@ -2622,19 +2503,6 @@ Pylsp becomes very slow when dealing with large libraries such as Transformers, 
     )
 
   (add-hook 'python-base-mode-hook #'zni/python-select-lsp)
-#+end_src
-
-**** COMMENT Lsp issue
-
-=lsp-find-definition= may be very slow or even timed out when
-processing python files on Linux. A similar problem can be
-found on [[https://emacs.stackexchange.com/a/68748/38157][stackexchange]] and may be solved by disable lsp's
-file watcher. However, in Python-mode, it seems to be a
-problem realated to the performance of mypy checker. I'm not
-sure about it, and haven't found a solution.
-
-#+begin_src emacs-lisp
-  (setq lsp-enable-file-watchers nil)
 #+end_src
 
 ** C++ mode
@@ -2683,16 +2551,6 @@ Use lsp-mode.
   (add-hook 'c-mode-hook 'lsp)
 #+end_src
 
-***** COMMENT Spell check
-
-The lsp-mode will use its own lsp-checker for flycheck. Here we
-disable this behaviour so that it uses c/c++-clang as its
-default checker.
-
-#+begin_src emacs-lisp
-  (setq lsp-diagnostic-package :none)
-#+end_src
-
 ***** Work with tramp
 
 Enable lsp-mode when editing remote files. See [[https://github.com/syl20bnr/spacemacs/issues/13925][Gibhub topic]] and
@@ -2714,14 +2572,6 @@ Enable lsp-mode when editing remote files. See [[https://github.com/syl20bnr/spa
 
 #+begin_src emacs-lisp
   (use-package rust-mode :ensure t :no-require t)
-#+end_src
-
-**** COMMENT Use rustic mode
-
-Rustic mode is based on rust mode and provides additional features.
-
-#+begin_src emacs-lisp
-  (use-package rustic :ensure t :no-require t)
 #+end_src
 
 **** Indentation
@@ -2754,28 +2604,6 @@ Flycheck for rust mode needs installation and initializaion.
     (add-hook 'flycheck-mode-hook #'flycheck-rust-setup))
 #+end_src
 
-**** COMMENT Eglot
-
-Compared with lsp, eglot currently cannot expand macros for rust.
-
-***** Setup
-
-Using eglot needs manually installation of =rust-analyzer=. This can be
-done by =rustup=: ~rustup component add rust-analyzer~.  For more
-information, see [[https://rust-analyzer.github.io/manual.html#emacs][rust-analyzer's website]].
-
-#+begin_src emacs-lisp
-(add-hook 'rust-mode-hook 'eglot-ensure)
-#+end_src
-
-***** Flycheck issues
-
-Eglot uses flymake mode by default. So we disable flycheck mode here.
-
-#+begin_src emacs-lisp
-  (add-hook 'rust-mode-hook (lambda () (flycheck-mode -1)))
-#+end_src
-
 *** Functions and key bindings
 **** Lsp
 ***** Macro expandsion
@@ -2806,7 +2634,6 @@ Use ~C-c i~ to show/hide inlay hints.
                  ;; Needs to restart lsp workspace to make inlay hints
                  ;; enabled.
                  (lsp-workspace-restart (lsp--read-workspace))
-                 ;; (lsp-restart-workspace)
                  (lsp-inlay-hints-mode t)
                  )
              ;; Else :b ) If this mode has been turned on before
@@ -2825,19 +2652,6 @@ Use ~C-c i~ to show/hide inlay hints.
             (lambda () (local-set-key
                         (kbd "C-c i")
                         'zni/rust-inlay-hints)))
-#+end_src
-
-**** COMMENT Eglot
-***** Inlay hints
-
-Disable inlay hints by default, and use ~C-c i~ to show/hide inlay hints.
-
-#+begin_src emacs-lisp
-  (setq-default eglot-inlay-hints-mode nil)
-  (add-hook 'rust-mode-hook
-            (lambda () (local-set-key
-                        (kbd "C-c i")
-                        'eglot-inlay-hints-mode)))
 #+end_src
 
 **** My own functions
@@ -3127,29 +2941,6 @@ User settings for aider.
     )
 #+end_src
 
-** COMMENT Ellama
-
-#+begin_src emacs-lisp
-    (use-package ellama
-      :ensure t
-      :bind ("C-c e" . ellama)
-      :hook (org-ctrl-c-ctrl-c-hook . ellama-chat-send-last-message)
-      :init
-      (require 'llm-openai)
-      (setopt openai-compatible-provider
-              (make-llm-openai-compatible
-               :key (getenv "OPENAI_API_KEY")
-               :url (getenv "OPENAI_API_BASE")
-               :chat-model "zai-org/GLM-5.3"
-  	    ))
-      (setopt ellama-provider openai-compatible-provider)
-      (setopt ellama-auto-scroll t)
-      :config
-      (ellama-setup-agentic-coding)
-      ; (setq ellama-debug t)
-      )
-#+end_src
-
 ** Gptel
 *** Basic settings
 #+begin_src emacs-lisp
@@ -3280,22 +3071,6 @@ the agent.
     )
 #+end_src
 
-**** COMMENT User-defined tools
-
-#+begin_src emacs-lisp
-  (with-eval-after-load 'gptel
-    (defun zni/gptel-tool-now ()
-      "Return current system time."
-      (format-time-string "%Y-%m-%d %H:%M:%S %Z"))
-
-    (setq gptel-tools
-          (list
-           (gptel-make-tool
-            :name "now"
-            :function #'zni/gptel-tool-now
-            :description "Get current date, time and timezone. You MUST call this tool when user asks what time it is."
-            :args nil)))
-#+end_src
 *** MCP
 **** MCP setup
 
@@ -3349,17 +3124,3 @@ Use ~C-c '~ for multi-line input.
   				      (kbd "C-c '") #'agent-shell-prompt-compose)))
 #+end_src
 
-** COMMENT Emacs application framework
-
-Not fuly installed.
-
-*** Setup
-
-#+begin_src emacs-lisp
-  (add-to-list 'load-path
-               "~/.emacs.d/site-lisp/emacs-application-framework/")
-  (require 'eaf)
-  (require 'eaf-airshare)
-  (require 'eaf-browser)
-  (require 'eaf-camera)
-#+end_src
