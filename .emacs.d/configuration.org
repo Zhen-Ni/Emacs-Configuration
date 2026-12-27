@@ -1992,6 +1992,29 @@ Press ~<f5>~ to save all buffers and run the region or buffer.
 
 ** Python mode
 *** Basic settings
+**** Tree-sitter mode
+
+Use ~python-ts-mode~ when tree-sitter support and the Python grammar are
+available on the machine; otherwise stay with ~python-mode~.
+
+#+begin_src emacs-lisp
+  (defun python-treesit-ready-p ()
+    "Return non-nil if tree-sitter can be used for Python on this machine."
+    (and (require 'treesit nil t)
+         (fboundp 'treesit-available-p)
+         (treesit-available-p)
+         (treesit-language-available-p 'python)))
+
+  (when (python-treesit-ready-p)
+    (if (boundp 'treesit-enabled-modes)
+        ;; Emacs 31.1+: the official option.  It must be set with
+        ;; `setopt' (or Customize).
+        (setopt treesit-enabled-modes '(python-ts-mode))
+      ;; Emacs 30: no `treesit-enabled-modes' yet, remap explicitly.
+      (add-to-list 'major-mode-remap-alist
+                   '(python-mode . python-ts-mode))))
+#+end_src
+
 **** Python interpreter setting
 ***** Default setting
 
@@ -2181,7 +2204,7 @@ Use ~S-<tab>~ for Org-style folding.
      )
     )
 
-  (add-hook 'python-mode-hook
+  (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "C-<tab>")
                         'python-hs-toggle-buffer)))
@@ -2215,7 +2238,7 @@ python, so a different representation shall be used.
   		       )))
       (overlay-put ov 'display info)))
 
-  (add-hook 'python-mode-hook
+  (add-hook 'python-base-mode-hook
             (lambda ()
               (setq-local hs-set-up-overlay
                           #'python-hs-display-code-line-counts)))
@@ -2228,7 +2251,7 @@ To use lsp, make sure ~python-lsp-server~ is installed to unlock the
 full power of lsp-mode, by ~pip install python-lsp-server[all]~.
 
 #+begin_src emacs-lisp
-  (add-hook 'python-mode-hook 'lsp)
+  (add-hook 'python-base-mode-hook 'lsp)
 #+end_src
 
 ***** Grammar checker setting
@@ -2263,7 +2286,7 @@ Disable docstyle check. Sometimes it's too annoying.
 Enable highlight indentation for python.
 
 #+begin_src emacs-lisp
-  (add-hook 'python-mode-hook #'highlight-indentation-mode)
+  (add-hook 'python-base-mode-hook #'highlight-indentation-mode)
 #+end_src
 
 **** Pyvenv
@@ -2275,7 +2298,7 @@ Automatically enable python venv if ~.venv~ is found.
     :ensure t
     :config
     (pyvenv-mode 1)
-    (add-hook 'python-mode-hook
+    (add-hook 'python-base-mode-hook
               (lambda ()
                 (let ((venv (locate-dominating-file
   			   default-directory ".venv")))
@@ -2406,22 +2429,22 @@ Navigation functions taken from ~elpy~.
 ***** Keybindings
 
 #+begin_src emacs-lisp
-  (add-hook 'python-mode-hook
+  (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "M-<down>")
                         'elpy-nav-move-line-or-region-down)))
 
-  (add-hook 'python-mode-hook
+  (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "M-<up>")
                         'elpy-nav-move-line-or-region-up)))
 
-  (add-hook 'python-mode-hook
+  (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "M-<left>")
                         'elpy-nav-indent-shift-left)))
 
-  (add-hook 'python-mode-hook
+  (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "M-<right>")
                         'elpy-nav-indent-shift-right)))
@@ -2479,7 +2502,7 @@ to ~C-c C-c~.
     (interactive)
     (python-run-buffer-or-selected-region-helper current-prefix-arg))
 
-  (add-hook 'python-mode-hook
+  (add-hook 'python-base-mode-hook
             (lambda () (local-set-key (kbd "C-c C-c")
                                       'python-run-buffer-or-selected-region)))
 #+end_src
@@ -2487,7 +2510,7 @@ to ~C-c C-c~.
 Press ~<f9>~ to run the whole buffer or the selected region.
 
 #+begin_src emacs-lisp
-  (add-hook 'python-mode-hook
+  (add-hook 'python-base-mode-hook
             (lambda ()
               (local-set-key [f9] "\C-u\C-c\C-c")))
 #+end_src
@@ -2502,7 +2525,7 @@ buffer.
          (python-shell-stop-process)
          (python-run-buffer-or-selected-region-helper '(4))
          )
-  (add-hook 'python-mode-hook
+  (add-hook 'python-base-mode-hook
             (lambda () (local-set-key (kbd "C-<f9>")
                                       'python-rerun)))
 #+end_src
@@ -2513,7 +2536,7 @@ Press ~<f5>~ to save all files, run the whole buffer or the selected
 region.
 
 #+begin_src emacs-lisp
-  (add-hook 'python-mode-hook (lambda () (local-set-key
+  (add-hook 'python-base-mode-hook (lambda () (local-set-key
     [f5] (kbd "C-u C-x s C-u C-c C-c"))))
 #+end_src
 
@@ -2527,7 +2550,7 @@ run the whole buffer or the selected region.
          (save-some-buffers '(4))
          (python-rerun)
          )
-  (add-hook 'python-mode-hook
+  (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "C-<f5>")
                         'python-save-and-rerun)))
@@ -2544,13 +2567,13 @@ autopep8=. The following code is inspired by [[https://gist.github.com/whirm/612
   (defun autopep8 ()
     "Formats python code to conform the the PEP 8 style guide."
     (interactive)
-    (cl-assert (eq major-mode 'python-mode) nil
+    (cl-assert (derived-mode-p 'python-mode) nil
                "can only use autopep8 in python-mode")
     (let ((orig-point (point)))
       (shell-command-on-region (point-min) (point-max)
                                "autopep8 - "
                                nil t)
-      (python-mode)			; Revert highlights.
+      (font-lock-update)		; Revert highlights.
       (goto-char orig-point)
       )
     )
@@ -2587,7 +2610,7 @@ test the whole project.
 
   ;; C-c C-t: Run the current test function or file depending on cursor position
   ;; C-u C-c C-t: Run the entire test suite for the project"
-  (add-hook 'python-mode-hook
+  (add-hook 'python-base-mode-hook
           (lambda ()
             (local-set-key (kbd "C-c C-t") #'python-unittest)))
 #+end_src
@@ -2642,7 +2665,7 @@ Pylsp becomes very slow when dealing with large libraries such as Transformers, 
       (lsp-deferred))
     )
 
-  (add-hook 'python-mode-hook #'python-select-lsp)
+  (add-hook 'python-base-mode-hook #'python-select-lsp)
 #+end_src
 
 **** COMMENT Lsp issue
@@ -3222,7 +3245,7 @@ User settings for aider.
         (gptel-make-deepseek "deepseek"
   	:stream t
   	:key (lambda () (getenv "DEEPSEEK_API_KEY")
-                 )))
+  	       )))
 
   (setq gptel-backend gptel-deepseek)
   (setq gptel-model 'deepseek-flash)
