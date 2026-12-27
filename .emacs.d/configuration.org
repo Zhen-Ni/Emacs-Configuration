@@ -3133,3 +3133,33 @@ Use ~C-c '~ for multi-line input.
   				      (kbd "C-c '") #'agent-shell-prompt-compose)))
 #+end_src
 
+*** Troubleshooting
+
+**** Missing glyphs in the header on Windows (e.g. a box reading "27A4")
+
+The graphical header is an SVG rendered by librsvg, whose ~font-family~
+is only the family of the ~default~ face (~Consolas~ on Windows).
+librsvg on Windows does not fall back to other fonts for missing
+glyphs, and Consolas lacks the ~➤~ (U+27A4) separator agent-shell
+draws between header fields, so it is drawn as a hex box reading
+"27A4".  Emacs's own rendering (e.g. the ~☰~ mode line lighter) and
+the ~text~ header style are unaffected.
+
+Fix: on Windows, append Segoe UI Symbol (ships with Windows) to the
+SVG's ~font-family~.  Evaluate
+~(agent-shell--update-header-and-mode-line)~ in an open session to
+refresh its header.
+
+#+begin_src emacs-lisp
+  (when (eq system-type 'windows-nt)
+    (setq agent-shell-header-style
+          (lambda (model)
+            "Render the agent-shell header, appending a fallback font for symbols.
+  librsvg on Windows does not fall back to other fonts for glyphs
+  missing from the SVG's font-family (e.g. the ➤ separator, U+27A4)."
+            (let ((model (copy-alist model))
+                  (agent-shell-header-style 'graphical))
+              (map-put! model :font-family
+                        (format "%s, Segoe UI Symbol" (map-elt model :font-family)))
+              (agent-shell--render-header-model-uncached model)))))
+#+end_src
