@@ -247,50 +247,6 @@ Stop always popping warning messages.
 
 * Appearance
 ** Color Theme
-*** COMMENT Set by manually specified time
-
-Set color theme by time. The theme is set to =tango= from 8:00
-to 18:00, and set to =tango-dark= from 18:00 to 8:00. The code
-is modified from [[https://stackoverflow.com/a/14760833/2731421][this answer on Github]].
-
-#+begin_src emacs-lisp
-  ;; See https://stackoverflow.com/a/14760833/2731421 for more
-  ;; information.
-
-  (setq zni--current-theme nil)
-  (setq zni--theme-light 'tango)
-  (setq zni--theme-dark 'tango-dark)
-
-
-  (defun zni--synchronize-theme-helper (new-theme)
-    "Set the current theme to new-theme."
-    (if (equal zni--current-theme new-theme) ()
-      (disable-theme zni--current-theme)
-      (load-theme new-theme t)
-      (setq zni--current-theme new-theme)
-      ))
-
-  (defun zni/synchronize-theme ()
-    "Set theme by time."
-    (let ((hour (string-to-number
-                 (substring (current-time-string) 11 13))))
-      (if (member hour (number-sequence 8 17))
-          (zni--synchronize-theme-helper 'zni--theme-light)
-        (zni--synchronize-theme-helper 'zni--theme-dark)
-        )
-      ))
-
-  ;; Although (run-with-timer) can set the theme automatically
-  ;; after initializaion of emacs, we would like the set the
-  ;; theme at startup before loading other packages like
-  ;; org-indent mode so that these modes can corrently set the
-  ;; style according to the active theme.
-  (zni/synchronize-theme)
-
-  ;; Check every 10 minutes.
-  (run-with-timer 0 600 'zni/synchronize-theme)
-#+end_src
-
 *** Set by sunrise and sunset time automatically
 
 Use light theme when sun rises and dark theme when
