@@ -94,7 +94,7 @@ Add melpa to package management system.
   	))
 #+end_src
 
-*** Use use-package
+*** Troubleshooting for use-package
 
 Signing keys are updated automatically by ~gnu-elpa-keyring-update~'s
 autoloads. On Windows, MSYS2's gpg cannot handle the Windows-style
