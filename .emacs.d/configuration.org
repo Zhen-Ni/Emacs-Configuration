@@ -1737,7 +1737,7 @@ Enable ~flycheck~ for all prog modes.
   (add-hook 'prog-mode-hook #'flycheck-mode)
 #+end_src
 
-*** Keybindings
+*** Functions and keybindings
 **** Hungry delete
 
 Use hungry delete from c-mode by using prefix "C-c".
@@ -1751,6 +1751,81 @@ Use hungry delete from c-mode by using prefix "C-c".
             (lambda () (local-set-key
                         (kbd "C-c <delete>")
                         'c-hungry-delete-forward)))
+#+end_src
+
+**** Shift up and down
+
+Move the current line or the active region up or down.
+
+#+begin_src emacs-lisp
+  (defun zni/move-line-or-region-down (&optional beg end)
+    "Move the current line or active region down."
+    (interactive
+     (if (use-region-p)
+         (list (region-beginning) (region-end))
+       (list nil nil)))
+    (if beg
+        (zni--move-region-vertically beg end 1)
+      (zni--move-line-vertically 1)))
+
+  (defun zni/move-line-or-region-up (&optional beg end)
+    "Move the current line or active region up."
+    (interactive
+     (if (use-region-p)
+         (list (region-beginning) (region-end))
+       (list nil nil)))
+    (if beg
+        (zni--move-region-vertically beg end -1)
+      (zni--move-line-vertically -1)))
+
+  (defun zni--move-line-vertically (dir)
+    "Move the current line vertically in direction DIR."
+    (let* ((beg (line-beginning-position))
+           (end (line-beginning-position 2))
+           (col (current-column))
+           (region (delete-and-extract-region beg end)))
+      (forward-line dir)
+      (save-excursion
+        (insert region))
+      (goto-char (+ (point) col))))
+
+  (defun zni--move-region-vertically (beg end dir)
+    "Move the current region vertically in direction DIR."
+    (let* ((point-before-mark (< (point) (mark)))
+           (beg (save-excursion
+                  (goto-char beg)
+                  (line-beginning-position)))
+           (end (save-excursion
+                  (goto-char end)
+                  (if (bolp)
+                      (point)
+                    (line-beginning-position 2))))
+           (region (delete-and-extract-region beg end)))
+      (goto-char beg)
+      (forward-line dir)
+      (save-excursion
+        (insert region))
+      (if point-before-mark
+          (set-mark (+ (point)
+                       (length region)))
+        (set-mark (point))
+        (goto-char (+ (point)
+                      (length region))))
+      (setq deactivate-mark nil)))
+#+end_src
+
+Press ~M-<down>~ and ~M-<up>~ to move the current line or region.
+
+#+begin_src emacs-lisp
+  (add-hook 'prog-mode-hook
+            (lambda () (local-set-key
+                        (kbd "M-<down>")
+                        'zni/move-line-or-region-down)))
+
+  (add-hook 'prog-mode-hook
+            (lambda () (local-set-key
+                        (kbd "M-<up>")
+                        'zni/move-line-or-region-up)))
 #+end_src
 
 ** Lisp mode
@@ -2091,11 +2166,12 @@ Using dap mode for python. Lsp is a mandatory for this mode. See
 #+end_src
 
 *** Functions and key bindings
-**** ShiftBlocks
+**** Shift left and right
 
 Navigation functions taken from ~elpy~.
 
-***** Shift left-and-right
+Move the current line or the active region left or right.
+
 #+begin_src emacs-lisp
   (defun zni--elpy-nav-normalize-region ()
     "If the first or last line are not fully selected, select them
@@ -2138,78 +2214,9 @@ Navigation functions taken from ~elpy~.
        (line-beginning-position) (line-end-position) current-prefix-arg)))
 #+end_src
 
-***** Shift up-and-down
+Press ~M-<left>~ and ~M-<right>~ to move the current line or region.
 
 #+begin_src emacs-lisp
-  (defun zni/elpy-nav-move-line-or-region-down (&optional beg end)
-    "Move the current line or active region down."
-    (interactive
-     (if (use-region-p)
-         (list (region-beginning) (region-end))
-       (list nil nil)))
-    (if beg
-        (zni--elpy-nav-move-region-vertically beg end 1)
-      (zni--elpy-nav-move-line-vertically 1)))
-
-  (defun zni/elpy-nav-move-line-or-region-up (&optional beg end)
-    "Move the current line or active region down."
-    (interactive
-     (if (use-region-p)
-         (list (region-beginning) (region-end))
-       (list nil nil)))
-    (if beg
-        (zni--elpy-nav-move-region-vertically beg end -1)
-      (zni--elpy-nav-move-line-vertically -1)))
-
-  (defun zni--elpy-nav-move-line-vertically (dir)
-    "Move the current line vertically in direction DIR."
-    (let* ((beg (line-beginning-position))
-           (end (line-beginning-position 2))
-           (col (current-column))
-           (region (delete-and-extract-region beg end)))
-      (forward-line dir)
-      (save-excursion
-        (insert region))
-      (goto-char (+ (point) col))))
-
-  (defun zni--elpy-nav-move-region-vertically (beg end dir)
-    "Move the current region vertically in direction DIR."
-    (let* ((point-before-mark (< (point) (mark)))
-           (beg (save-excursion
-                  (goto-char beg)
-                  (line-beginning-position)))
-           (end (save-excursion
-                  (goto-char end)
-                  (if (bolp)
-                      (point)
-                    (line-beginning-position 2))))
-           (region (delete-and-extract-region beg end)))
-      (goto-char beg)
-      (forward-line dir)
-      (save-excursion
-        (insert region))
-      (if point-before-mark
-          (set-mark (+ (point)
-                       (length region)))
-        (set-mark (point))
-        (goto-char (+ (point)
-                      (length region))))
-      (setq deactivate-mark nil)))
-#+end_src
-
-***** Keybindings
-
-#+begin_src emacs-lisp
-  (add-hook 'python-base-mode-hook
-            (lambda () (local-set-key
-                        (kbd "M-<down>")
-                        'zni/elpy-nav-move-line-or-region-down)))
-
-  (add-hook 'python-base-mode-hook
-            (lambda () (local-set-key
-                        (kbd "M-<up>")
-                        'zni/elpy-nav-move-line-or-region-up)))
-
   (add-hook 'python-base-mode-hook
             (lambda () (local-set-key
                         (kbd "M-<left>")
