@@ -1175,6 +1175,18 @@ around this issue.
 #+end_src
 
 * Major modes
+** Tree-sitter
+
+Shared helpers for tree-sitter based major modes.
+
+#+begin_src emacs-lisp
+  (defun zni/treesit-ready-p (lang)
+    "Return non-nil if tree-sitter grammar for LANG is usable."
+    (and (require 'treesit nil t)
+         (treesit-available-p)
+         (treesit-language-available-p lang)))
+#+end_src
+
 ** Org mode
 *** Basic setting
 
@@ -1480,17 +1492,21 @@ Modern Type1 fonts instead:
 ** Markdown mode
 *** Default major mode
 
-Make the built-in tree-sitter based ~markdown-ts-mode~ the
-default major mode for Markdown files in emacs >= 31.
+Make the built-in tree-sitter based ~markdown-ts-mode~ the default
+major mode for Markdown files when Emacs provides it and both
+required grammars (~markdown~ and ~markdown-inline~) are available;
+otherwise keep ~markdown-mode~.
 
 #+begin_src emacs-lisp
-  ;; markdown-ts-mode only exists in Emacs 31.1+; older versions skip
-  ;; this whole block and keep markdown-mode as the default, unchanged.
-  (when (>= emacs-major-version 31)
+  ;; markdown-ts-mode is provided by Emacs 31.1+ only.  Without the
+  ;; grammars it would prompt for installation or fall back to
+  ;; text-mode, so only map Markdown files when both are available.
+  (when (and (locate-library "markdown-ts-mode")
+             (zni/treesit-ready-p 'markdown)
+             (zni/treesit-ready-p 'markdown-inline))
     (autoload 'markdown-ts-mode "markdown-ts-mode" "Tree-sitter Markdown major mode." t)
     (add-to-list 'auto-mode-alist '("\\.md\\'" . markdown-ts-mode))
-    (add-to-list 'auto-mode-alist '("\\.markdown\\'" . markdown-ts-mode))
-    )
+    (add-to-list 'auto-mode-alist '("\\.markdown\\'" . markdown-ts-mode)))
 #+end_src
 
 *** Equation display
@@ -1852,20 +1868,13 @@ Use ~python-ts-mode~ when tree-sitter support and the Python grammar are
 available on the machine; otherwise stay with ~python-mode~.
 
 #+begin_src emacs-lisp
-  (defun zni/python-treesit-ready-p ()
-    "Return non-nil if tree-sitter can be used for Python on this machine."
-    (and (require 'treesit nil t)
-         (treesit-available-p)
-         (treesit-language-available-p 'python)))
-
-  (when (zni/python-treesit-ready-p)
-    (if (boundp 'treesit-enabled-modes)
-        ;; Emacs 31.1+: the official option.  It must be set with
-        ;; `setopt' (or Customize).
-        (setopt treesit-enabled-modes '(python-ts-mode))
-      ;; Emacs 30: no `treesit-enabled-modes' yet, remap explicitly.
-      (add-to-list 'major-mode-remap-alist
-                   '(python-mode . python-ts-mode))))
+  ;; `major-mode-remap-alist' works on both Emacs 30 and 31.  Note:
+  ;; if `treesit-enabled-modes' is set later (via `setopt' or
+  ;; Customize), Emacs rebuilds the remaps from its value, so include
+  ;; `python-ts-mode' (or use t) or this mapping will be removed.
+  (when (zni/treesit-ready-p 'python)
+    (add-to-list 'major-mode-remap-alist
+                 '(python-mode . python-ts-mode)))
 #+end_src
 
 **** Python interpreter setting
