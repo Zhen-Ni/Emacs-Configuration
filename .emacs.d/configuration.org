@@ -1834,10 +1834,6 @@ Use ~python-ts-mode~ when tree-sitter support and the Python grammar are
 available on the machine; otherwise stay with ~python-mode~.
 
 #+begin_src emacs-lisp
-  ;; `major-mode-remap-alist' works on both Emacs 30 and 31.  Note:
-  ;; if `treesit-enabled-modes' is set later (via `setopt' or
-  ;; Customize), Emacs rebuilds the remaps from its value, so include
-  ;; `python-ts-mode' (or use t) or this mapping will be removed.
   (when (zni/treesit-ready-p 'python)
     (add-to-list 'major-mode-remap-alist
                  '(python-mode . python-ts-mode)))
