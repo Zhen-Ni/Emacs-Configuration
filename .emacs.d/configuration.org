@@ -1348,20 +1348,6 @@ Do not re-execute the source code blocks during export.
   (setq org-export-use-babel nil)
 #+end_src
 
-*** Keybindings
-**** Toggle blocks
-Use ~C-<tab>~ for toggle hiding of the buffer, ~C-~`~ for toggle the
-current block. This is to achieve consistent experience with
-~zni/hs-toggle-buffer~ and ~hs-toggle-hidding~ function.
-
-#+begin_src emacs-lisp
-  (add-hook 'org-mode-hook
-            (lambda ()
-              (define-key org-mode-map (kbd "C-<tab>") #'org-cycle-global)
-              (define-key org-mode-map (kbd "C-`") #'org-cycle)
-  	    ))
-#+end_src
-
 *** Troubleshooting
 **** Page-breaklines mode compability
 
@@ -1512,6 +1498,7 @@ Enable ~hs-minor-mode~ for all prog modes.
 #+begin_src emacs-lisp
   (add-hook 'prog-mode-hook #'hs-minor-mode)
 #+end_src
+
 ***** Overlay style
 
 Show different fonts for overlay.
@@ -1536,38 +1523,6 @@ Use ~C-`~ for toggle hiding.
 #+begin_src emacs-lisp
   (with-eval-after-load 'hideshow
       (define-key hs-minor-mode-map (kbd "C-`") #'hs-toggle-hiding))
-#+end_src
-
-***** Code folding shortcut
-
-*This block will be deprecated after Emacs 31. Use ~hs-cycle~ instead.*
-
-Use ~S-<tab>~ for Org-style folding.
-
-#+begin_src emacs-lisp
-  (defvar-local zni--hs-toggle-state 'hide-all "Record block hide-show status.")
-
-  (defun zni/hs-toggle-buffer ()
-    "Toggle Hide-show status in the current buffer.
-  The status will switch between `hide-all`, `show-all`."
-    (interactive)
-    (unless (eq last-command 'zni/hs-toggle-buffer)
-      (setq zni--hs-toggle-state 'hide-all)
-      )
-    (cond
-     ((eq zni--hs-toggle-state 'hide-all)
-      (hs-hide-all)
-      (setq zni--hs-toggle-state 'show-all))
-     ((eq zni--hs-toggle-state 'show-all)
-      (hs-show-all)
-      (setq zni--hs-toggle-state 'hide-all))
-     )
-    )
-
-  (add-hook 'prog-mode-hook
-            (lambda () (local-set-key
-                        (kbd "C-<tab>")
-                        'zni/hs-toggle-buffer)))
 #+end_src
 
 **** Lsp
@@ -2001,70 +1956,13 @@ Run python with echo in the python shell.
 Use lsp for python development.
 
 **** Hs minor mode
-***** Org-style folding
+***** Indent mode
 
-Use ~S-<tab>~ for Org-style folding.
+Use ~hs-indentation-mode~ for python in emacs >= 31.
 
 #+begin_src emacs-lisp
-  (defvar-local zni--hs-toggle-state 'hide-all
-    "Record python block hide-show status.")
-
-  (defun zni/python-hs-outline ()
-    "Only show function and class declarations in Python (hide their bodies)."
-    (interactive)
-    (hs-show-all)
-    (save-excursion
-      (goto-char (point-min))
-      (while (re-search-forward "^\\s-*\\(def\\|class\\)\\s-+" nil t)
-        (let ((ppss (syntax-ppss)))
-          ;; Rule out `def/class` in docstrings.
-          (unless (nth 4 ppss)
-            (beginning-of-line)
-            (hs-hide-block)
-            (forward-line 1)))))
-    (message "Show Python outline"))
-
-  (defun zni/python-hs-all ()
-    "Show everything in Python buffer."
-    (interactive)
-    (hs-show-all)
-    (message "Show all blocks")
-    )
-
-  (defun zni/python-hs-top-level ()
-    "Show only top-level Python function and class declarations."
-    (interactive)
-    (save-excursion
-      (goto-char (point-min))
-      (hs-hide-level 0))
-    (message "Hide all blocks")
-    )
-
-  (defun zni/python-hs-toggle-buffer ()
-    "Toggle Hide-show status in Python.
-  If called multiple times, the status will switch between `hide-all`,
-  `show-outline`, `show-all`."
-    (interactive)
-    (unless (eq last-command 'zni/python-hs-toggle-buffer)
-      (setq zni--hs-toggle-state 'hide-all)
-      )
-    (cond
-     ((eq zni--hs-toggle-state 'hide-all)
-      (zni/python-hs-top-level)
-      (setq zni--hs-toggle-state 'outline))
-     ((eq zni--hs-toggle-state 'outline)
-      (zni/python-hs-outline)
-      (setq zni--hs-toggle-state 'show-all))
-     ((eq zni--hs-toggle-state 'show-all)
-      (zni/python-hs-all)
-      (setq zni--hs-toggle-state 'hide-all))
-     )
-    )
-
-  (add-hook 'python-base-mode-hook
-            (lambda () (local-set-key
-                        (kbd "C-<tab>")
-                        'zni/python-hs-toggle-buffer)))
+  (when (>= emacs-major-version 31)
+    (add-hook 'python-base-mode-hook #'hs-indentation-mode))
 #+end_src
 
 ***** Overlay style
@@ -2073,7 +1971,7 @@ Use special ellipsis than vanilla "..." for hided text, and show line
 counts.
 
 One of the reasons is the default symbol ~...~ may lead to ambiguity in
-python, so a different representation shall be used.
+python, so a different representation ~··⤸~ shall be used if possible.
 
 #+begin_src emacs-lisp
   (defun zni--python-hs-display-code-line-counts (ov)
