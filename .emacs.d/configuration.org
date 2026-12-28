@@ -461,6 +461,92 @@ Use icons for dired. Requires ~all-the-icons~ to be properly installed.
     )
    )
 #+end_src
+*** Dape
+
+**** Install and setup
+
+Use ~dape~ for debugging. See [[https://github.com/svaante/dape][dape's homepage]] for more settings.
+
+#+begin_src emacs-lisp
+  (use-package dape
+    :ensure t
+
+    ;; :preface
+    ;; By default dape shares the same keybinding prefix as `gud'
+    ;; If you do not want to use any prefix, set it to nil.
+    ;; (setq dape-key-prefix "\C-x\C-a")
+
+    ;; :hook
+    ;; Save breakpoints on quit
+    ;; (kill-emacs . dape-breakpoint-save)
+    ;; Load breakpoints on startup
+    ;; (after-init . dape-breakpoint-load)
+
+    :custom
+    ;; Turn on global bindings for setting breakpoints with mouse
+    (dape-breakpoint-global-mode +1)
+
+    ;; Info buffers to the right
+    ;; (dape-buffer-window-arrangement 'right)
+    ;; Info buffers like gud (gdb-mi)
+    ;; (dape-buffer-window-arrangement 'gud)
+    ;; (dape-info-hide-mode-line nil)
+
+    ;; Projectile users
+    ;; (dape-cwd-function #'projectile-project-root)
+
+    :config
+    ;; Pulse source line (performance hit)
+    (add-hook 'dape-display-source-hook #'pulse-momentary-highlight-one-line)
+
+    ;; Save buffers on startup, useful for interpreted languages
+    ;; (add-hook 'dape-start-hook (lambda () (save-some-buffers t t)))
+
+    ;; Kill compile buffer on build success
+    (add-hook 'dape-compile-hook #'kill-buffer)
+    )
+
+  ;; For a more ergonomic Emacs and `dape' experience
+  (use-package repeat
+    :custom
+    (repeat-mode +1))
+
+  ;; Left and right side windows occupy full frame height
+  (use-package emacs
+    :custom
+    (window-sides-vertical t))
+#+end_src
+
+**** Troubleshooting
+
+On Windows, ~process-contact~ returns 0 for the port of a server bound
+to IPv6 ~localhost~.  This makes Dape replace ~:autoport~ with 0, pass
+~--port 0~ to the debug adapter, and fail with
+~Unable to connect to dap server at localhost:0~.  Probe the IPv4
+loopback address instead before Dape's own
+~dape-config-autoport~ fills in the adapter command arguments.
+
+#+begin_src emacs-lisp
+  (with-eval-after-load 'dape
+    (defun zni/dape-config-autoport (config)
+      "Resolve `:autoport' in CONFIG using an IPv4 loopback probe on Windows."
+      (when (eq (plist-get config 'port) :autoport)
+        (let ((probe (make-network-process
+                      :name "dape-port-probe-dummy"
+                      :server t
+                      :host (if (eq system-type 'windows-nt)
+                                "127.0.0.1"
+                              "localhost")
+                      :service 0)))
+          (plist-put config 'port
+                     (unwind-protect
+                         (process-contact probe :service)
+                       (delete-process probe)))))
+      config)
+
+    (add-to-list 'dape-default-config-functions
+                 #'zni/dape-config-autoport))
+#+end_src
 
 ** Default modes
 *** Built-in
@@ -605,18 +691,6 @@ Marginalia in the minibuffer. [[https://github.com/minad/marginalia][Marginalia 
 #+begin_src emacs-lisp
   (use-package marginalia :ensure t)
   (marginalia-mode t)
-#+end_src
-
-*** Flycheck
-
-Ensure installation of ~Flycheck~ mode.
-
-This mode is not suggested to be activated by default using
-~(global-flycheck-mode)~. It is suggested to be activated only for
-~prog-mode~.
-
-#+begin_src emacs-lisp
-  (use-package flycheck :ensure t)
 #+end_src
 
 *** Rainbow
@@ -858,7 +932,7 @@ Yank the previous kill. This is equivalent to =M-- M-y=.
     (global-set-key "\C-\M-Y" 'zni/yank-pop-reversed)
 #+end_src
 
-** Mode line format
+** Mode line
 *** Mode line format
 
 Define the mode-line style.
@@ -868,118 +942,104 @@ icon display.
 
 **** Syntax checker mode line
 
-Use flycheck for syntax checking and display the result in the mode
+Use flymake for syntax checking and display the result in the mode
 line.
 
 #+begin_src emacs-lisp
   (if (zni/all-the-icons-available)
       (progn
-        (setq zni--flycheck-warning-icon
+        (setq zni--syntax-check-warning-icon
   	    (all-the-icons-faicon "exclamation-triangle"
   				  :face 'warning :height 0.8 :v-adjust 0.0))
-        (setq zni--flycheck-error-icon
+        (setq zni--syntax-check-error-icon
   	    (all-the-icons-faicon "times-circle"
   				  :face 'error :height 0.8 :v-adjust 0.0))
-        (setq zni--flycheck-check-passed-icon
+        (setq zni--syntax-check-check-passed-icon
   	    (all-the-icons-faicon "check-circle"
   				  :height 0.8 :v-adjust 0.0))
-        (setq zni--flycheck-checking-icon
-  	    (all-the-icons-faicon "spinner"
-  				  :height 0.8 :v-adjust 0.0))
-        (setq zni--flycheck-suspicious-icon
-  	    (all-the-icons-faicon "question"
-  				  :height 0.8 :v-adjust 0.0))
-        (setq zni--flycheck-exclamation-icon
-  	    (all-the-icons-faicon "exclamation"
-  				  :height 0.8 :v-adjust 0.0))
-        (setq zni--flycheck-no-checker-icon
+        (setq zni--syntax-check-no-checker-icon
   	    (all-the-icons-faicon "minus-circle"
   				  :height 0.8 :v-adjust 0.0))
-        (setq zni--flycheck-not-checked-icon
+        (setq zni--syntax-check-not-checked-icon
   	    (all-the-icons-faicon "minus-circle"
   				  :face 'shadow :height 0.8 :v-adjust 0.0))
-        (setq zni--flycheck-interrupted-icon
-  	    (all-the-icons-faicon "circle-o"
-  				  :height 0.8 :v-adjust 0.0))
         )
-    (setq zni--flycheck-warning-icon (propertize "!" 'face 'warning))
-    (setq zni--flycheck-error-icon (propertize "×" 'face 'error))
-    (setq zni--flycheck-check-passed-icon "√")
-    (setq zni--flycheck-checking-icon "...")
-    (setq zni--flycheck-suspicious-icon "?")
-    (setq zni--flycheck-exclamation-icon "!")
-    (setq zni--flycheck-no-checker-icon "-")
-    (setq zni--flycheck-not-checked-icon (propertize "-" 'face 'shadow))
-    (setq zni--flycheck-interrupted-icon "o")
+    (setq zni--syntax-check-warning-icon (propertize "!" 'face 'warning))
+    (setq zni--syntax-check-error-icon (propertize "×" 'face 'error))
+    (setq zni--syntax-check-check-passed-icon "√")
+    (setq zni--syntax-check-no-checker-icon "-")
+    (setq zni--syntax-check-not-checked-icon (propertize "-" 'face 'shadow))
     )
 
-  (defun zni/flycheck-popup-menu ()
-    "The popup window for flycheck in mode-line."
+  (defun zni/syntax-check-popup-menu ()
+    "The popup window for syntax checking in mode-line."
     (interactive)
-    (let ((menu
-           (list "Syntax checking"
+    ;; Every item depends only on whether flymake is active in this
+    ;; buffer.  The commands themselves report when there is no
+    ;; diagnostic to go to or explain.
+    (let* ((active (bound-and-true-p flymake-mode))
+           (menu
+            (list "Syntax checking"
                  (vector "Turn on/off syntax checker"
-                         #'flycheck-mode
+                         #'flymake-mode
                          )
   	       "--"
-                 (vector "Check current buffer"
-                         #'flycheck-buffer
-                         (not (not (and flycheck-mode
-  				      (flycheck-get-checker-for-buffer)))))
-  	       "--"
                  (vector "Go to previous error"
-                         #'flycheck-previous-error
-                         (flycheck-has-current-errors-p))
+                         #'flymake-goto-prev-error
+                         active)
                  (vector "Go to next error"
-                         #'flycheck-next-error
-                         (flycheck-has-current-errors-p))
+                         #'flymake-goto-next-error
+                         active)
                  (vector "Show all errors"
-                         #'flycheck-list-errors
-                         (flycheck-has-current-errors-p))
-                 (vector "Explain error at point"
-                         #'flycheck-explain-error-at-point
-                         (flycheck-has-current-errors-p))
+                         #'flymake-show-buffer-diagnostics
+                         active)
   	       )))
       (popup-menu menu)))
 
-  (defun zni/get-flycheck-mode-line-with-icon ()
-    "Display the flycheck status."
-    (let* ((current-status flycheck-last-status-change)
+  (defun zni/get-flymake-mode-line-with-icon ()
+    "Display the flymake status."
+    (let* ((active (bound-and-true-p flymake-mode))
+           (backends (and active flymake-diagnostic-functions))
+           (diags (and active (flymake-diagnostics)))
+           (errors (cl-count-if
+                    (lambda (diag)
+                      (memq (flymake-diagnostic-type diag)
+                            '(eglot-error :error flymake-error)))
+                    diags))
+           (warnings (cl-count-if
+                      (lambda (diag)
+                        (memq (flymake-diagnostic-type diag)
+                              '(eglot-warning :warning flymake-warning)))
+                      diags))
+           (current-status
+            (cond ((not active) 'not-checked)
+                  ((null backends) 'no-checker)
+                  (t 'finished)))
            (indicator
   	  (pcase current-status
-              (`not-checked zni--flycheck-not-checked-icon)
-              (`no-checker zni--flycheck-no-checker-icon)
-              (`running zni--flycheck-checking-icon)
-              (`errored zni--flycheck-exclamation-icon)
+              (`not-checked zni--syntax-check-not-checked-icon)
+              (`no-checker zni--syntax-check-no-checker-icon)
               (`finished
-               (let-alist (flycheck-count-errors flycheck-current-errors)
-  	       (if (and .error .warning)
+               (if (and (> errors 0) (> warnings 0))
   		   (format "%s%s %s%s"
-  			   zni--flycheck-error-icon .error
-  			   zni--flycheck-warning-icon .warning)
-  		 (if .error
-  		     (format "%s%s" zni--flycheck-error-icon .error)
-  		   (if .warning
-  		       (format "%s%s" zni--flycheck-warning-icon .warning)
-  		     zni--flycheck-check-passed-icon
-  		     )))))
-              (`interrupted zni--flycheck-interrupted-icon)
-              (`suspicious zni--flycheck-suspicious-icon)))
+  			   zni--syntax-check-error-icon errors
+  			   zni--syntax-check-warning-icon warnings)
+  		 (if (> errors 0)
+  		     (format "%s%s" zni--syntax-check-error-icon errors)
+  		   (if (> warnings 0)
+  		       (format "%s%s" zni--syntax-check-warning-icon warnings)
+  		     zni--syntax-check-check-passed-icon
+  		     ))))))
   	 (status-message
   	  (pcase current-status
   	    (`not-checked "not checked")
   	    (`no-checker "no checker")
-  	    (`running "checking")
-  	    (`errored "checker error")
   	    (`finished
-  	     (let-alist (flycheck-count-errors flycheck-current-errors)
-  	       (format "finished - errors: %s, warnings: %s"
-  		       (or .error 0) (or .warning 0))))
-  	    (`interrupted "interrupted")
-  	    (`suspicious "suspicious")))
+  	     (format "finished - errors: %s, warnings: %s"
+  		     errors warnings))))
            (text (format "%3s" indicator))
   	 (map (let ((m (make-sparse-keymap)))
-                  (define-key m [mode-line mouse-1] #'zni/flycheck-popup-menu)
+                  (define-key m [mode-line mouse-1] #'zni/syntax-check-popup-menu)
                   m)))
       (propertize text
                   'mouse-face 'mode-line-highlight
@@ -1057,6 +1117,115 @@ Currently, using git icon to replace vc-mode display.
     )
 #+end_src
 
+**** Eglot mode line
+
+Eglot has its own mode line construct which displays ~[eglot:project]~
+along with error, pending request, progress and code action
+indicators. Replace it with a single small icon.
+
+#+begin_src emacs-lisp
+  (defun zni--eglot-progress-info (server)
+    "Return (PERCENTAGE STAGE BLURB) for SERVER's active progress, or nil.
+  PERCENTAGE and STAGE belong to the least advanced running task.
+  BLURB describes every running task for the mode line help text."
+    (let ((tasks nil))
+      (maphash
+       (lambda (_token reporter)
+         (when (eq (car-safe reporter) 'eglot--mode-line-reporter)
+           (when-let* ((percentage (nth 4 reporter)))
+             (push (list (truncate percentage)
+                         (or (nth 2 reporter) "")
+                         (nth 3 reporter))
+                   tasks))))
+       (eglot--progress-reporters server))
+      (when tasks
+        (let ((blurb
+               (mapconcat
+                (lambda (task)
+                  (let ((stage (nth 1 task))
+                        (message (nth 2 task)))
+                    (format "%s %d%%%s"
+                            stage (car task)
+                            (if message (format " (%s)" message) ""))))
+                (reverse tasks)
+                ", "))
+              (current
+               (car (sort (copy-sequence tasks)
+                          (lambda (a b) (< (car a) (car b)))))))
+          (list (car current) (nth 1 current) blurb)))))
+
+  (defun zni--eglot-code-actions-available-p ()
+    "Return non-nil when Eglot has code actions available at point."
+    (and (bound-and-true-p eglot-code-action-indications)
+         (boundp 'eglot--suggestion-overlay)
+         (overlayp eglot--suggestion-overlay)
+         (overlay-buffer eglot--suggestion-overlay)
+         (overlay-get eglot--suggestion-overlay 'eglot--actions)))
+
+  (defun zni/get-eglot-mode-line-with-icon ()
+    "Return Eglot's mode line indicator.
+  Show an hourglass while the language server is busy, an icon when code
+  actions are available at point, and a small icon when it is idle.
+  Progress details are shown in the help text instead of the mode line."
+    (when (and (bound-and-true-p eglot--managed-mode)
+               (eglot-current-server))
+      (let* ((server (eglot-current-server))
+             (progress (and (fboundp 'eglot--progress-reporters)
+                            (zni--eglot-progress-info server)))
+             (code-action (zni--eglot-code-actions-available-p))
+             (idle-icon (if (zni/all-the-icons-available)
+                            (all-the-icons-faicon
+                             "exchange"
+                             :face 'eglot-mode-line
+                             :height 0.9
+                             :v-adjust 0.02)
+                          "LSP"))
+             (parts
+              (delq nil
+                    (list
+                     (when progress
+                       (if (zni/all-the-icons-available)
+                           (all-the-icons-faicon
+                            "hourglass-half"
+                            :face 'eglot-mode-line
+  			  :height 0.8
+                            :v-adjust 0.02)
+                         (if (char-displayable-p ?⌛) "⌛" "Buzy")))
+                     (when code-action
+                       (if (zni/all-the-icons-available)
+                           (all-the-icons-faicon
+                            "magic"
+                            :face 'eglot-mode-line
+                            :height 0.9
+                            :v-adjust 0.02)
+                         (if (char-displayable-p ?✨) "✨" "Hints"))))))
+             (text (if parts
+                       (mapconcat #'identity parts " ")
+                     idle-icon)))
+        (concat
+         " "
+         (propertize text
+                     'mouse-face 'mode-line-highlight
+                     'help-echo (concat "Eglot: Emacs LSP client\n"
+                                        (if progress
+                                            (concat (nth 2 progress) "\n")
+                                          "")
+                                        (if code-action
+                                            "Code actions available at point\n"
+                                          "")
+                                        "mouse-1: Display minor mode menu")
+                     'keymap eglot--main-menu-map)))))
+
+  (with-eval-after-load 'eglot
+    ;; Drop Eglot's own "[eglot:project] ..." mode line entry. The icon
+    ;; above is displayed from `mode-line-format' instead.
+    (setq mode-line-misc-info
+          (cl-remove-if (lambda (entry)
+                          (and (consp entry)
+                               (eq (car entry) 'eglot--managed-mode)))
+                        mode-line-misc-info)))
+#+end_src
+
 **** Mode line content
 
 Set mode line format.
@@ -1073,7 +1242,7 @@ Set mode line format.
    mode-line-position
 
    ;; Add information for syntax checking.
-   (:eval (zni/get-flycheck-mode-line-with-icon)) " "
+   (:eval (zni/get-flymake-mode-line-with-icon)) " "
 
    ;; The default values for the next block are:
    ;;(project-mode-line project-mode-line-format)
@@ -1084,7 +1253,8 @@ Set mode line format.
    (:eval (zni/get-project-mode-with-icon))
    ;;
 
-   "  " mode-line-modes mode-line-misc-info
+   "  " mode-line-modes
+   (:eval (zni/get-eglot-mode-line-with-icon)) mode-line-misc-info
    mode-line-end-spaces)
   )
 #+end_src
@@ -1525,173 +1695,58 @@ Use ~C-`~ for toggle hiding.
       (define-key hs-minor-mode-map (kbd "C-`") #'hs-toggle-hiding))
 #+end_src
 
-**** Lsp
-***** Installation
+**** Eglot
+***** Inlay hints
 
-Enable Lsp mode.
+Eglot turns inlay hints on automatically when the server supports
+them. Turn them off by default. Use ~C-c i~ to toggles inlay hints.
 
 #+begin_src emacs-lisp
-  (use-package lsp-mode :ensure t :no-require t
-    ;; :hook (prog-mode . lsp-deferred)
+  (add-hook 'eglot-managed-mode-hook
+          (lambda () (eglot-inlay-hints-mode -1)))
+
+  (with-eval-after-load 'eglot
+    (define-key eglot-mode-map (kbd "C-c i") #'eglot-inlay-hints-mode))
+#+end_src
+
+***** Code action hints
+
+Eglot hints about the code actions available at point. These hints are
+noisy, so turn them all off. Code actions are still available via ~C-c
+C-a~ (~eglot-code-actions~).
+
+#+begin_src emacs-lisp
+  (with-eval-after-load 'eglot
+    (setq eglot-code-action-indications nil)
+    (define-key eglot-mode-map (kbd "C-c C-a") #'eglot-code-actions)
     )
 #+end_src
 
-***** Highlight text
+***** Diagnostic overlay mouse face
 
-Set the font of the highlight text where cursor points to.
+Eglot puts ~(mouse-face . highlight)~ in the
+~flymake-overlay-control~ of its diagnostic types
+(~eglot-note~, ~eglot-warning~, ~eglot-error~), which makes the mouse
+pointer turn into a hand (link gesture) when hovering over an
+underlined diagnostic. Keep the error highlight itself, but drop the
+~mouse-face~ property so the pointer stays normal. The diagnostics'
+~keymap~ is kept, so clicking a diagnostic still offers code actions.
 
 #+begin_src emacs-lisp
-  (with-eval-after-load 'lsp-mode
-    (set-face-attribute 'lsp-face-highlight-textual nil
-                        :inherit nil :underline t :bold t)
-    (set-face-attribute 'lsp-face-highlight-read nil
-                        :inherit nil :underline t :bold t)
-    (set-face-attribute 'lsp-face-highlight-write nil
-                        :inherit nil :underline t :bold t)
-    )
+  (with-eval-after-load 'eglot
+    (dolist (type '(eglot-note eglot-warning eglot-error))
+      (put type 'flymake-overlay-control
+           (cl-remove-if (lambda (prop) (eq (car prop) 'mouse-face))
+                         (get type 'flymake-overlay-control)))))
 #+end_src
 
-***** Auto guess root
+**** Flymake
 
-Automatically guess the project root using projectile/project. Do not
-use this setting unless you are familiar with ~lsp-mode~ internals and
-you are sure that all of your projects are following
-~projectile/project.el~ conventions.
-
-Refer to [[https://emacs-lsp.github.io/lsp-mode/page/settings/mode/#lsp-auto-guess-root][this link]] for more details.
+Enable ~flymake~ for all prog modes. Eglot also enables ~flymake~ in
+the buffers it manages.
 
 #+begin_src emacs-lisp
-  (setq lsp-auto-guess-root t)
-#+end_src
-
-***** Disable signature help documentation
-
-Signature documentation sometimes makes the minibuffer too big when
-coding. The [[https://emacs-lsp.github.io/lsp-mode/tutorials/how-to-turn-off/][official website]] gives instructions for turning off such
-features.
-
-#+begin_src emacs-lisp
-  (setq lsp-signature-render-documentation nil)
-#+end_src
-
-***** Use insert instead of replace when completion
-
-The default behaviour of lsp completion replaces the word inplace, as
-described by [[https://stackoverflow.com/questions/76211988/stop-company-complete-selection-from-eating-following-word-in-rust-code][this question]]. This behavior is controlled by
-~lsp-completion-default-behaviour~ in [[https://emacs-lsp.github.io/lsp-mode/page/settings/mode/#lsp-completion-default-behaviour][this link]], we can change it from
-~:replace~ to ~:insert~ to solve the problem.
-
-#+begin_src emacs-lisp
-(setq lsp-completion-default-behaviour :insert)
-#+end_src
-
-***** Mode line
-****** Diagnostics message
-
-Use ~flycheck~ to show the diagnostic messages instead of ~lsp~'s native
-one.
-
-#+begin_src emacs-lisp
-  (setq lsp-modeline-diagnostics-enable nil)
-#+end_src
-
-****** Code action icon
-
-The original icon 💡 cannot be displayed properly on some
-systems. Replace it with other symbol.
-
-#+begin_src emacs-lisp
-  ;; Do not use the light-bulb icon provided by lsp as the default one
-  ;; is too large.
-  (setq lsp-modeline-code-action-icons-enable nil)
-
-  (setq lsp-modeline-code-actions-segments '(icon))
-  (setq lsp-modeline-code-action-fallback-icon
-        (if (char-displayable-p ?✨) "✨" "Hints"))
-
-  ;; Clear lsp-modeline-code-actions-face.
-  (with-eval-after-load 'lsp-mode
-    (custom-set-faces
-     '(lsp-modeline-code-actions-face
-       ((t)))))
-#+end_src
-
-****** Lsp progress prefix
-
-Set icon for lsp-progress displayed in mode-line, which was originally
-using utf-8 char ~⌛~, and may not be properly displayed on some
-platforms.
-
-#+begin_src emacs-lisp
-  (if (zni/all-the-icons-available)
-      (setq lsp-progress-prefix
-  	  (all-the-icons-faicon "hourglass-half"
-  				:face '(:height 0.8 :family "FontAwesome")
-                                  :v-adjust 0.02))
-    (if (char-displayable-p ?⌛)
-        (setq lsp-progress-prefix "⌛")
-      (setq lsp-progress-prefix "")
-      )
-    )
-#+end_src
-
-***** Headerline
-
-****** Turn off lsp headerline by default
-
-#+begin_src emacs-lisp
-  (setq lsp-headerline-breadcrumb-enable nil)
-#+end_src
-
-****** Lsp headerline arror
-
-Set icons for lsp headerline arrow. These is to avoid unproper display
-of ">" sign on some platforms.
-
-#+begin_src emacs-lisp
-  (unless (zni/all-the-icons-available)
-    (setq lsp-headerline-arrow " >")
-    )
-#+end_src
-
-**** Lsp-ui
-
-Use ~lsp-ui~, which is an add-in package of ~lsp~.
-
-#+begin_src emacs-lisp
-  (use-package lsp-ui :ensure t
-    :hook (lsp-mode . lsp-ui-mode)
-    :custom
-    (lsp-ui-doc-enable nil)
-    (lsp-ui-sideline-enable nil)
-    (lsp-ui-sideline-show-diagnostics t)
-    (lsp-ui-sideline-show-code-actions t)
-    :config
-    (define-key lsp-ui-mode-map [remap xref-find-definitions] #'lsp-ui-peek-find-definitions)
-    (define-key lsp-ui-mode-map [remap xref-find-references] #'lsp-ui-peek-find-references)
-    )
-
-#+end_src
-
-**** Dap
-
-Use Dap-mode for debugging. This mode is relient on ~lsp-mode~. See
-[[https://emacs-lsp.github.io/dap-mode/page/configuration/][official website]] for more settings.
-
-#+begin_src emacs-lisp
-  (use-package dap-mode :ensure t :no-require t)
-
-  ;; Enabling only some features
-  (setq dap-auto-configure-features '(sessions locals controls tooltip))
-
-#+end_src
-
-**** Flycheck
-
-Enable ~flycheck~ for all prog modes.
-
-#+begin_src emacs-lisp
-  (add-hook 'prog-mode-hook #'flycheck-mode)
+  (add-hook 'prog-mode-hook #'flymake-mode)
 #+end_src
 
 *** Functions and keybindings
@@ -1786,6 +1841,20 @@ Press ~M-<down>~ and ~M-<up>~ to move the current line or region.
 #+end_src
 
 ** Lisp mode
+*** Flymake
+
+Emacs Lisp buffers use two built-in Flymake backends:
+~elisp-flymake-byte-compile~ and ~elisp-flymake-checkdoc~.
+
+Since Emacs 30, ~elisp-flymake-byte-compile~ refuses to run in files
+that are not trusted (set by ~trusted-content~) to mitigate
+CVE-2024-53920. To use this checker, one solution is to add the
+project directories to ~trusted-content~.
+
+#+begin_src emacs-lisp
+  (setq trusted-content :all)
+#+end_src
+
 *** Minor mode settings
 **** Rainbow delimiters mode
 
@@ -1952,9 +2021,6 @@ Run python with echo in the python shell.
 #+end_src
 
 *** Minor mode settings
-
-Use lsp for python development.
-
 **** Hs minor mode
 ***** Indent mode
 
@@ -1999,32 +2065,13 @@ python, so a different representation ~··⤸~ shall be used if possible.
                           #'zni--python-hs-display-code-line-counts)))
 #+end_src
 
-**** LSP
-***** Setup
+**** Eglot
 
-To use lsp, make sure ~python-lsp-server~ is installed to unlock the
-full power of lsp-mode, by ~pip install python-lsp-server[all]~.
-
-#+begin_src emacs-lisp
-  (add-hook 'python-base-mode-hook 'lsp)
-#+end_src
-
-***** Grammar checker setting
-****** Mypy cache directory
-
-Define a directory for ~mypy~ temporarily files. Require ~pylsp-mypy~
-package to install first to enable the lsp mypy checker.
+To use eglot, make sure ~python-lsp-server~ is installed to unlock the
+full power of pylsp, by ~pip install python-lsp-server[all]~.
 
 #+begin_src emacs-lisp
-  (setq lsp-pylsp-plugins-mypy-enabled t)
-  (if (eq 'gnu/linux system-type)
-      ;; For Linux system.
-      (setq lsp-pylsp-plugins-mypy-overrides
-  	  [t "--cache-dir=/home/collie/.emacs_backups/.mypy_cache/"])
-    ;; For Windows system.
-    (setq lsp-pylsp-plugins-mypy-overrides
-  	[t "--cache-dir=C:/cache/.mypy_cache/"])
-    )
+  (add-hook 'python-base-mode-hook #'eglot-ensure)
 #+end_src
 
 **** Highlight indentation
@@ -2044,6 +2091,12 @@ Automatically enable python venv if ~.venv~ is found.
     :ensure t
     :config
     (pyvenv-mode 1)
+    
+    ;; Do not display the virtualenv in the mode line.
+    ;; `pyvenv-activate' sets its variables globally, so the indicator
+    ;; shows up in every buffer, including non-Python ones.
+    (setq pyvenv-mode-line-indicator nil)
+
     (add-hook 'python-base-mode-hook
               (lambda ()
                 (let ((venv (locate-dominating-file
@@ -2051,18 +2104,6 @@ Automatically enable python venv if ~.venv~ is found.
                   (when venv
                     (pyvenv-activate
   		   (expand-file-name ".venv" venv)))))))
-#+end_src
-
-**** Dap mode
-
-Using dap mode for python. Lsp is a mandatory for this mode. See
-[[https://emacs-lsp.github.io/dap-mode/page/configuration/#python][official website]] for more details.
-
-#+begin_src emacs-lisp
-  (require 'dap-python)
-  ;; if you installed debugpy, you need to set this
-  ;; https://github.com/emacs-lsp/dap-mode/issues/306
-  (setq dap-python-debugger 'debugpy)
 #+end_src
 
 *** Functions and key bindings
@@ -2307,29 +2348,6 @@ standard streams.
   (setenv "PYTHONIOENCODING" "utf-8")
 #+end_src
 
-**** Python lsp
-
-Pylsp becomes very slow when dealing with large libraries such as Transformers, which can cause Emacs to freeze. Use Pyright instead. See setup instructions on [[https://emacs-lsp.github.io/lsp-pyright/][this site]].
-
-#+begin_src emacs-lisp
-  (use-package lsp-pyright
-  :ensure t)
-
-  (defun zni/python-select-lsp ()
-    "Choose between pylsp and pyright for python lsp."
-    (if (and (locate-dominating-file default-directory "pyrightconfig.json")
-  	   (executable-find "pyright-langserver"))
-        (progn
-  	(setq-local lsp-disabled-clients '(pylsp))
-          (require 'lsp-pyright)
-          (lsp-deferred))
-      (setq-local lsp-disabled-clients '(pyright))
-      (lsp-deferred))
-    )
-
-  (add-hook 'python-base-mode-hook #'zni/python-select-lsp)
-#+end_src
-
 ** C++ mode
 *** Basic settings
 **** Use C++ mode
@@ -2366,29 +2384,13 @@ Do not indent namespace in c++ mode.
 #+end_src
 
 *** Minor mode settings
-**** Lsp
-***** Use ~lsp-mode~
+**** Eglot
 
-Use lsp-mode.
-
-#+begin_src emacs-lisp
-  (add-hook 'c++-mode-hook 'lsp)
-  (add-hook 'c-mode-hook 'lsp)
-#+end_src
-
-***** Work with tramp
-
-Enable lsp-mode when editing remote files. See [[https://github.com/syl20bnr/spacemacs/issues/13925][Gibhub topic]] and
-[[https://emacs-lsp.github.io/lsp-mode/page/remote/][official website]] for more information.
+Bind eglot.
 
 #+begin_src emacs-lisp
-  (with-eval-after-load 'lsp-mode
-    (lsp-register-client
-     (make-lsp-client
-      :remote? t
-      :new-connection (lsp-tramp-connection "clangd")
-      :major-modes '(c-mode c++-mode)
-      :server-id 'clangd-remote)))
+  (add-hook 'c-mode-hook #'eglot-ensure)
+  (add-hook 'c++-mode-hook #'eglot-ensure)
 #+end_src
 
 ** Rust mode
@@ -2409,74 +2411,129 @@ Use space for indentation.
 #+end_src
 
 *** Minor mode settings
-**** LSP
+**** Eglot
 
-Using lsp needs manually installation of =rust-analyzer=. This can be
+Using eglot needs manually installation of =rust-analyzer=. This can be
 done by =rustup=: ~rustup component add rust-analyzer~.
 
 #+begin_src emacs-lisp
-(add-hook 'rust-mode-hook #'lsp)
-#+end_src
-
-**** Flycheck
-
-Flycheck for rust mode needs installation and initializaion.
-
-#+begin_src emacs-lisp
-  (use-package flycheck-rust :ensure t :no-require t)
-  ;; Not needed if rustic mode is enabled.
-  (with-eval-after-load 'rust-mode
-    (add-hook 'flycheck-mode-hook #'flycheck-rust-setup))
+  (add-hook 'rust-mode-hook #'eglot-ensure)
 #+end_src
 
 *** Functions and key bindings
-**** Lsp
-***** Macro expandsion
+**** Eglot
+***** Macro expansion
 
 Use ~C-c m~ to expand rust macros.
 
 #+begin_src emacs-lisp
-  (add-hook 'rust-mode-hook
-            (lambda () (local-set-key
-                        (kbd "C-c m")
-                        'lsp-rust-analyzer-expand-macro)))
+  (defun zni/rust-expand-macro ()
+    "Expand the macro at point recursively with rust-analyzer."
+    (interactive)
+    (jsonrpc-async-request
+     (eglot--current-server-or-lose)
+     :rust-analyzer/expandMacro
+     (eglot--TextDocumentPositionParams)
+     :error-fn (lambda (msg)
+                 (message "Macro expand failed: %s" msg))
+     :success-fn
+     (lambda (expanded-macro)
+       (let ((expansion (plist-get expanded-macro :expansion)))
+         (if (not expansion)
+             (message "No macro found at point, or it could not be expanded.")
+           (let ((buf (get-buffer-create "*rust-analyzer macro expansion*")))
+             (with-current-buffer buf
+               (let ((inhibit-read-only t))
+                 (erase-buffer)
+                 (insert expansion)
+                 (rust-mode)
+                 (font-lock-ensure)
+                 (set-buffer-modified-p nil)
+                 (read-only-mode 1)))
+             (pop-to-buffer buf)))))))
 
+  (add-hook 'rust-mode-hook
+            (lambda () (local-set-key (kbd "C-c m") #'zni/rust-expand-macro)))
 #+end_src
 
-***** Inlay hints
+***** Signature on hover
 
-Use ~C-c i~ to show/hide inlay hints.
+~rust-analyzer~ returns the crate name in the first code block of the
+hover text, so Eglot would echo the crate name instead of the function
+signature. Extract the signature block from the hover text and show it
+first.
 
 #+begin_src emacs-lisp
-  (defun zni/rust-inlay-hints () (interactive)
-         "Switch between lsp-inlay-hints-mode."
-         (if lsp-inlay-hints-mode
-             (progn (lsp-inlay-hints-mode -1))
-           ;; Else :a ) If first time to enable this mode
-           (if (not lsp-inlay-hint-enable)
-               (progn
-                 (setq lsp-inlay-hint-enable t)
-                 ;; Needs to restart lsp workspace to make inlay hints
-                 ;; enabled.
-                 (lsp-workspace-restart (lsp--read-workspace))
-                 (lsp-inlay-hints-mode t)
-                 )
-             ;; Else :b ) If this mode has been turned on before
-             (lsp-inlay-hints-mode t)
-             )
-           )
-         )
+  (defun zni--rust-hover-code-blocks (value)
+    "Return fenced code blocks in markdown VALUE as a list of line lists."
+    (let (blocks (lines (split-string (string-trim value) "\n")))
+      (while lines
+        (if (string-prefix-p "```" (car lines))
+            (let (body)
+              (pop lines)
+              (while (and lines (not (string-prefix-p "```" (car lines))))
+                (push (pop lines) body))
+              (when lines (pop lines))
+              (push (nreverse body) blocks))
+          (pop lines)))
+      (nreverse blocks)))
 
-  (setq lsp-rust-analyzer-display-parameter-hints t)
-  (setq lsp-rust-analyzer-closure-capture-hints t)
-  (setq lsp-rust-analyzer-closure-return-type-hints "always")
+  (defun zni--rust-hover-signature (contents)
+    "Return a one-line Rust signature parsed from hover CONTENTS."
+    (let* ((value (cond ((stringp contents) contents)
+                        ((and (consp contents) (plist-get contents :value)))))
+           (blocks (and (stringp value)
+                        (zni--rust-hover-code-blocks value)))
+           (crate-block-p
+            (lambda (block)
+              (and (= (length block) 1)
+                   (string-match-p "\\`[[:alnum:]_][[:alnum:]_:]*\\'"
+                                   (string-trim (car block))))))
+           (sig-block
+            (or (cl-find-if
+                 (lambda (block)
+                   (and (not (funcall crate-block-p block))
+                        (cl-some
+                         (lambda (line)
+                           (string-match-p
+                            "\\_<\\(?:fn\\|struct\\|enum\\|trait\\|impl\\|type\\|static\\|const\\|mod\\|union\\|let\\)\\_>"
+                            line))
+                         block)))
+                 blocks)
+                (cl-find-if (lambda (block)
+                              (not (funcall crate-block-p block)))
+                            blocks)))
+           (mod-block (and sig-block
+                           (not (eq sig-block (car blocks)))
+                           (car blocks))))
+      (when sig-block
+        (concat
+         (mapconcat (lambda (line)
+                      (string-trim (replace-regexp-in-string "//.*" "" line)))
+                    sig-block " ")
+         (if (and mod-block (= (length mod-block) 1))
+             (concat " // " (string-trim (car mod-block)))
+           "")))))
 
-  (add-hook 'rust-mode-hook
-            (lambda () (setq lsp-inlay-hint-enable nil)))
-  (add-hook 'rust-mode-hook
-            (lambda () (local-set-key
-                        (kbd "C-c i")
-                        'zni/rust-inlay-hints)))
+  (defun zni--fontify-rust-string (str)
+    "Return STR fontified as Rust source."
+    (with-temp-buffer
+      (insert str)
+      (rust-mode)
+      (font-lock-ensure)
+      (buffer-string)))
+
+  (defun zni/eglot-hover-info-with-rust-signature (orig contents &optional range)
+    "Call ORIG to format hover CONTENTS, showing the Rust signature first."
+    (let ((info (funcall orig contents range)))
+      (if-let* ((sig (and (derived-mode-p 'rust-mode 'rust-ts-mode)
+                          (zni--rust-hover-signature contents))))
+          (concat (zni--fontify-rust-string sig) "\n" info)
+        info)))
+
+  (with-eval-after-load 'eglot
+    (advice-add 'eglot--hover-info :around
+                #'zni/eglot-hover-info-with-rust-signature))
 #+end_src
 
 **** My own functions
@@ -2549,55 +2606,6 @@ Use ~C-c C-t~ for ~rust-test~.
 #+end_src
 
 *** Troubleshooting
-**** Extract signature for rust-analyzer
-
-When using hover signature in ~lsp-mode~, it extracts the first line
-returned by ~rust-analyzer~ by default as specfied by ~specific
-lsp-clients-extract-signature-on-hover~. However, the first line
-returned by ~rust-analyzer~ is ususlly not the type signature, which is
-not what I want. A basic solution is given on [[https://github.com/emacs-lsp/lsp-mode/pull/1740#issuecomment-1776493727][Github]], and a more
-detailed discussion can be found on [[https://tony-zorman.com/posts/fixing-lsp-mode.html][this site]].
-
-#+begin_src emacs-lisp
-(defun zni--syntax-highlight-string (str mode)
-  "Syntax highlight STR in MODE."
-  (with-temp-buffer
-    (insert str)
-    ;; We definitely don't want to call certain modes, so delay the mode's
-    ;; hooks until we have removed them.
-    (delay-mode-hooks (funcall mode))
-    (-map #'funcall
-          (--remove (-contains? '(lsp-mode lsp-deferred) it)
-                    (-mapcat #'symbol-value delayed-mode-hooks)))
-    ;; Now we can propertise the string.
-    (font-lock-ensure)
-    (buffer-string)))
-
-;; do not cache the shitty result from rust-analyzer
-(advice-add #'lsp-eldoc-function :after (lambda (&rest _) (setq lsp--hover-saved-bounds nil)))
-(with-eval-after-load 'lsp-rust
-  ;; extract and show short signature for rust-analyzer
-  (cl-defmethod lsp-clients-extract-signature-on-hover (contents (_server-id (eql rust-analyzer)))
-    (zni--syntax-highlight-string
-     (let* ((value (if lsp-use-plists (plist-get contents :value) (gethash "value" contents)))
-            (groups (--partition-by (s-blank? it) (s-lines (s-trim value))))
-            (mod-group (cond ((s-equals? "```rust" (car (-fifth-item groups))) (-third-item groups))
-                             ((s-equals? "```rust" (car (-third-item groups))) (-first-item groups))
-                             (t nil)))
-            (cmt (if (null mod-group) "" (concat " // " (cadr mod-group))))
-            (sig-group (cond ((s-equals? "```rust" (car (-fifth-item groups))) (-fifth-item groups))
-                             ((s-equals? "```rust" (car (-third-item groups))) (-third-item groups))
-                             (t (-first-item groups))))
-            (sig (->> sig-group
-                      (--drop-while (s-equals? "```rust" it))
-                      (--take-while (not (s-equals? "```" it)))
-                      (--map (s-replace-regexp "//.*" "" it))
-                      (--map (s-trim it))
-                      (s-join " "))))
-       (lsp--render-element (concat "```rust\n" sig cmt "\n```")))
-     'rust-mode))
-  )
-#+end_src
 **** TODO Run doctest with generics on Windows
 When running doctest, ~rust-mode~ will run ~cargo test --doc --package
 /package-name/ -- /function-name/ --show-output~. When ~function-name~
@@ -2629,22 +2637,19 @@ Use space for indentation.
             (lambda () (setq indent-tabs-mode nil)))
 #+end_src
 
-**** Lsp
+**** Eglot
 
-Lsp mode settings for ~qml-mode~.
+Eglot settings for ~qml-mode~.
 
 #+begin_src emacs-lisp
-  ;; Start lsp for qml-mode only when qmlls exists.
+  ;; Start eglot for qml-mode only when qmlls exists.
+  (with-eval-after-load 'eglot
+    (add-to-list 'eglot-server-programs '(qml-mode . ("qmlls"))))
+
   (add-hook 'qml-mode-hook
             (lambda ()
               (when (executable-find "qmlls")
-                (lsp))))
-
-  (lsp-register-client
-   (make-lsp-client
-    :new-connection (lsp-stdio-connection (list "qmlls"))
-    :major-modes '(qml-mode)
-    :server-id 'qmlls))
+                (eglot-ensure))))
 #+end_src
 
 **** Highlight indentation
