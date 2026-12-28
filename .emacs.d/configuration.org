@@ -1162,6 +1162,17 @@ indicators. Replace it with a single small icon.
          (overlay-buffer eglot--suggestion-overlay)
          (overlay-get eglot--suggestion-overlay 'eglot--actions)))
 
+  (defun zni--eglot-mode-line-map ()
+    "Return a mode line keymap that pops up Eglot's main menu on mouse-1.
+  `eglot--main-menu-map' is only defined in newer Eglot; Eglot in Emacs <=
+  30 does not have it, so build the keymap locally the way newer Eglot
+  does."
+    (if (boundp 'eglot--main-menu-map)
+        eglot--main-menu-map
+      (let ((map (make-sparse-keymap)))
+        (define-key map [mode-line down-mouse-1] eglot-menu)
+        map)))
+
   (defun zni/get-eglot-mode-line-with-icon ()
     "Return Eglot's mode line indicator.
   Show an hourglass while the language server is busy, an icon when code
@@ -1213,8 +1224,8 @@ indicators. Replace it with a single small icon.
                                         (if code-action
                                             "Code actions available at point\n"
                                           "")
-                                        "mouse-1: Display minor mode menu")
-                     'keymap eglot--main-menu-map)))))
+                                        "mouse-1: Display the Eglot menu")
+                     'keymap (zni--eglot-mode-line-map))))))
 
   (with-eval-after-load 'eglot
     ;; Drop Eglot's own "[eglot:project] ..." mode line entry. The icon
@@ -1717,7 +1728,7 @@ C-a~ (~eglot-code-actions~).
 
 #+begin_src emacs-lisp
   (with-eval-after-load 'eglot
-    (setq eglot-code-action-indications nil)
+    (setq eglot-code-action-indications '(mode-line))
     (define-key eglot-mode-map (kbd "C-c C-a") #'eglot-code-actions)
     )
 #+end_src
