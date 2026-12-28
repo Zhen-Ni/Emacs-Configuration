@@ -2286,32 +2286,6 @@ run the whole buffer or the selected region.
                         'zni/python-save-and-rerun)))
 #+end_src
 
-**** Autopep8
-
-Automatically formats Python code to conform the PEP 8 style
-guide. To use this function in Python mode, press =M-x
-autopep8=. The following code is inspired by [[https://gist.github.com/whirm/6122031][auto pep8 example]].
-
-#+begin_src emacs-lisp
-  ;; See https://gist.github.com/whirm/6122031 for reference.
-  (defun zni/autopep8 ()
-    "Formats python code to conform the the PEP 8 style guide."
-    (interactive)
-    (cl-assert (derived-mode-p 'python-mode) nil
-               "can only use autopep8 in python-mode")
-    (let ((orig-point (point)))
-      (shell-command-on-region (point-min) (point-max)
-                               "autopep8 - "
-                               nil t)
-      (font-lock-update)		; Revert highlights.
-      (goto-char orig-point)
-      )
-    )
-
-  (defalias 'autopep8 #'zni/autopep8
-  "Format Python buffer with autopep8.")
-#+end_src
-
 **** Unittest
 
 Use ~C-c C-t~ to test the current test funciton or file, ~C-u C-c C-t~ to
