@@ -800,6 +800,8 @@ here.
   (global-set-key (kbd "C-x C-f") 'counsel-find-file)
   (global-set-key (kbd "C-x C-y") 'counsel-yank-pop)
   ;;(define-key ivy-minibuffer-map (kbd "C-j") 'ivy-immediate-done)
+  (global-set-key (kbd "M-g i") 'counsel-imenu)
+  (global-set-key (kbd "M-g o") 'counsel-outline)
 #+end_src
 
 *** Mwim
