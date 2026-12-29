@@ -1164,16 +1164,23 @@ indicators. Replace it with a single small icon.
          (overlay-buffer eglot--suggestion-overlay)
          (overlay-get eglot--suggestion-overlay 'eglot--actions)))
 
-  (defun zni--eglot-mode-line-map ()
-    "Return a mode line keymap that pops up Eglot's main menu on mouse-1.
+  (defun zni--eglot-mode-line-map (code-actions)
+    "Return a mode line keymap for the Eglot icon.
+  mouse-1 pops up Eglot's main menu.  When CODE-ACTIONS is non-nil,
+  mouse-3 pops up the code actions available at point.
   `eglot--main-menu-map' is only defined in newer Eglot; Eglot in Emacs <=
-  30 does not have it, so build the keymap locally the way newer Eglot
-  does."
-    (if (boundp 'eglot--main-menu-map)
-        eglot--main-menu-map
-      (let ((map (make-sparse-keymap)))
-        (define-key map [mode-line down-mouse-1] eglot-menu)
-        map)))
+  30 does not have it, so fall back to `eglot-menu'."
+    (let ((map (make-sparse-keymap)))
+      (define-key map [mode-line down-mouse-1]
+                  (if (boundp 'eglot--main-menu-map)
+                      (lookup-key eglot--main-menu-map [mode-line down-mouse-1])
+                    eglot-menu))
+      (when code-actions
+        ;; `eglot--mouse-call' turns `eglot-code-actions' into a mouse
+        ;; command that pops up a menu of the actions available at point.
+        (define-key map [mode-line down-mouse-3]
+                    (eglot--mouse-call #'eglot-code-actions t)))
+      map))
 
   (defun zni/get-eglot-mode-line-with-icon ()
     "Return Eglot's mode line indicator.
@@ -1226,8 +1233,11 @@ indicators. Replace it with a single small icon.
                                         (if code-action
                                             "Code actions available at point\n"
                                           "")
-                                        "mouse-1: Display the Eglot menu")
-                     'keymap (zni--eglot-mode-line-map))))))
+                                        "mouse-1: Display the Eglot menu"
+                                        (if code-action
+                                            "\nmouse-3: Execute code actions at point"
+                                          ""))
+                     'keymap (zni--eglot-mode-line-map code-action))))))
 
   (with-eval-after-load 'eglot
     ;; Drop Eglot's own "[eglot:project] ..." mode line entry. The icon
