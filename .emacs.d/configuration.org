@@ -1289,7 +1289,7 @@ Set mode line format.
     :config
     (setq minions-prominent-modes '())
     (setq minions-mode-line-lighter
-  	(if (char-displayable-p ?☰) "☰" "Modes"))
+  	(if (char-displayable-p ?☰) "☰" " Modes"))
     (minions-mode 1)
     )
 #+end_src
