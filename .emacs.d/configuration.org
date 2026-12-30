@@ -139,7 +139,7 @@ Dashboard settings.
 
 ** Internet connection
 
-Use clash proxy
+Use Clash proxy
 
 #+begin_src emacs-lisp
   (defvar zni--clash-proxy-enabled nil)
@@ -2953,7 +2953,7 @@ Use ~C-c '~ for multi-line input.
 
 *** Troubleshooting
 
-**** Missing glyphs in the header on Windows (e.g. a box reading "27A4")
+**** Missing glyphs in the header on Windows
 
 The graphical header is an SVG rendered by librsvg, whose ~font-family~
 is only the family of the ~default~ face (~Consolas~ on Windows).
