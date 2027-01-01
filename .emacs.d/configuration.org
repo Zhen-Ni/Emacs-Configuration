@@ -2975,12 +2975,15 @@ User settings for aider.
 
 ***** Troubleshooting
 
-The gptel-agent uses the POSIX ~tree~ for tool ~glob~. However, ~tree~
-refers to ~tree.com~ on Windows and behaves differently, which leads to
-errors. A solution is to rewrite the tool with standard behavior for
-the agent.
+The ~glob~ tool of gptel-agent shells out to ~tree~ or GNU ~find~.  That
+breaks outside Linux: on Windows ~tree~ is ~tree.com~ and ~find~ is the
+built-in string searcher, while macOS has no ~tree~ by default and a BSD
+~find~ without ~-printf~.  A pure elisp replacement behaves the same on
+every system.
 
 #+begin_src emacs-lisp
+  ;; Replaces `gptel-agent--glob' from gptel-agent-tools.el (same signature:
+  ;; (pattern &optional path depth)).  Re-check after upgrading gptel-agent.
   (with-eval-after-load 'gptel-agent
     (defun gptel-agent--glob (pattern &optional path depth)
       "Find files matching PATTERN, pure elisp implementation (NO external tree command).
@@ -2988,7 +2991,7 @@ the agent.
   PATH is the optional directory to search (defaults to current directory).
   DEPTH limits recursion depth when provided (non-negative integer).
   Returns a string listing matching files with full paths, sorted by
-  modification time.  If the output is too large (>20000 chars), it writes
+  modification time, newest first.  If the output is too large (>20000 chars), it writes
   the full results to a temporary file and returns a truncated version with
   instructions to use `Read' for the full contents.
   Raises an error if PATTERN is empty, PATH is not readable."
@@ -3011,7 +3014,11 @@ the agent.
   			(is-dir (file-directory-p f)))
                      (unless (member fname '("." ".."))
                        ;; collect every entry (file OR dir), then test pattern
-                       (when (string-match-p (concat "^" (wildcard-to-regexp pattern) "$") fname)
+                       ;; Case-insensitive like `tree --ignore-case', regardless
+                       ;; of `case-fold-search'; `wildcard-to-regexp' is already
+                       ;; anchored.
+                       (when (let ((case-fold-search t))
+                               (string-match-p (wildcard-to-regexp pattern) fname))
                          (push f entries))
                        ;; recurse into subdirs, skip .git
                        (when (and is-dir
@@ -3026,8 +3033,8 @@ the agent.
                         (let ((attr (file-attributes f)))
   			(cons f (if attr (file-attribute-modification-time attr) (current-time)))))
                       entries))
-        ;; sort by mtime ascending (oldest first)
-        (setq entries (sort entries (lambda (a b) (time-less-p (cdr a) (cdr b)))))
+        ;; sort by mtime, newest first (same as upstream)
+        (setq entries (sort entries (lambda (a b) (time-less-p (cdr b) (cdr a)))))
         (with-temp-buffer
   	(dolist (e entries)
             (insert (car e) "\n"))
