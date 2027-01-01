@@ -1533,7 +1533,7 @@ images and equations.
   (add-hook 'org-mode-hook 'org-appear-mode)
   (setq org-appear-inside-latex t)
   (setq org-appear-autosubmarkers t)
-  (setq org-appear-autolinks t)
+  ;; (setq org-appear-autolinks t)
 #+end_src
 
 ***** Org fragtog
