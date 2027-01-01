@@ -617,41 +617,131 @@ Use ~yascroll-mode~ for all ~text-mode~.
     )
 #+end_src
 
-*** Ivy, Swiper and Counsel
+*** Vertico
+
+Vertico is the minibuffer completion UI.
+[[https://github.com/minad/vertico][Vertico Homepage]].
 
 **** Basic settings
 
-Do not enable the whole ivy mode as I just want to use a portion
-of its funcitons. (to enable the whole ivy-mode, use =(ivy-mode
-1)=)
+#+begin_src emacs-lisp
+  ;; Enable Vertico.
+  (use-package vertico
+    :custom
+    ;; (vertico-scroll-margin 0) ;; Different scroll margin
+    ;; (vertico-count 20) ;; Show more candidates
+    (vertico-resize t) ;; Grow and shrink the Vertico minibuffer
+    (vertico-cycle t) ;; Enable cycling for `vertico-next/previous'
+    :init
+    (vertico-mode))
+
+  ;; Persist history over Emacs restarts. Vertico sorts by history position.
+  (use-package savehist
+    :init
+    (savehist-mode))
+
+  ;; Emacs minibuffer configurations.
+  (use-package emacs
+    :custom
+    ;; Enable context menu. `vertico-multiform-mode' adds a menu in the minibuffer
+    ;; to switch display modes.
+    (context-menu-mode t)
+    ;; Support opening new minibuffers from inside existing minibuffers.
+    (enable-recursive-minibuffers t)
+    ;; Hide commands in M-x which do not work in the current mode.  Vertico
+    ;; commands are hidden in normal buffers. This setting is useful beyond
+    ;; Vertico.
+    (read-extended-command-predicate #'command-completion-default-include-p)
+    ;; Do not allow the cursor in the minibuffer prompt
+    (minibuffer-prompt-properties
+     '(read-only t cursor-intangible t face minibuffer-prompt)))
+#+end_src
+
+**** Completion styles and TAB completion
+
+In defulat vertico settings, ~TAB~ works differently from the default
+Emacs completion system. The solutions is to replace `vertico-insert'
+to enable TAB prefix expansion.
 
 #+begin_src emacs-lisp
-  ;; First make sure it is installed.
-  (use-package ivy :ensure t :no-require t)
-  (use-package swiper :ensure t :no-require t)
-  (use-package counsel :ensure t :no-require t)
-  ;; ivy virtual buffer
-  (setq ivy-use-virtual-buffers t)
-  ;; ivy mini buffer
-  (setq enable-recursive-minibuffers t)
+  (keymap-set vertico-map "TAB" #'minibuffer-complete)
+#+end_src
+
+**** File name completion
+
+~vertico-directory~ is a library shipped inside the vertico package, so
+there is no separate package for it and no =:ensure=. It makes =DEL=
+delete the whole last directory component and =M-DEL= delete a word.
+
+#+begin_src emacs-lisp
+  (use-package vertico-directory
+    :after vertico
+    ;; Load it right away so that `vertico-directory-tidy' is installed
+    ;; before the first file name completion.
+    :demand t
+    :bind (:map vertico-map
+                ("RET" . vertico-directory-enter)
+                ("DEL" . vertico-directory-delete-char)
+                ("M-DEL" . vertico-directory-delete-word)))
+#+end_src
+
+*** Orderless
+
+Orderless is the matching style used for the minibuffer completion.
+[[https://github.com/oantolin/orderless][Orderless Homepage]].
+
+#+begin_src emacs-lisp
+  (use-package orderless
+    :ensure t
+    :custom
+    (completion-styles '(orderless basic))
+    (completion-category-overrides '((file (styles partial-completion))))
+    (completion-category-defaults nil) ;; Disable defaults, use our settings
+    (completion-pcm-leading-wildcard t)) ;; Emacs 31: partial-completion behaves like substring
+#+end_src
+
+*** Consult
+
+Consult provides the search and navigation commands.
+[[https://github.com/minad/consult][Consult Homepage]].
+
+#+begin_src emacs-lisp
+  (use-package consult :ensure t)
+
+  ;; Preview moves point to the candidate while typing,
+  ;; but do not recenter the window on every key press.
+  (setq consult-preview-key (list :debounce 0.1 'any))
+  (setq consult-after-jump-hook nil)
+#+end_src
+
+*** Marginalia
+
+**** Basic settings
+
+Marginalia in the minibuffer. [[https://github.com/minad/marginalia][Marginalia Homepage]].
+
+#+begin_src emacs-lisp
+  ;; Enable rich annotations using the Marginalia package
+  (use-package marginalia
+    :init
+    ;; Marginalia must be activated in the :init section of use-package such that
+    ;; the mode gets enabled right away. Note that this forces loading the
+    ;; package.
+    (marginalia-mode))
 #+end_src
 
 **** Use icons
 
-Use icons for ivy. Requires ~all-the-icons~ to be properly installed.
+Use icons for completion candidates. Requires ~all-the-icons~ to be
+properly installed.
 
 #+begin_src emacs-lisp
   (when (zni/all-the-icons-available)
-    (use-package all-the-icons-ivy-rich
-    :ensure t
-    :init (all-the-icons-ivy-rich-mode 1))
-
-    (use-package ivy-rich
+    (use-package all-the-icons-completion
       :ensure t
-      :init (ivy-rich-mode 1))
-   )
-
-  (setq all-the-icons-ivy-rich-color-icon nil)
+      :after marginalia
+      :init (all-the-icons-completion-mode t)
+      :hook (marginalia-mode . all-the-icons-completion-marginalia-setup)))
 #+end_src
 
 *** Projectile
@@ -674,23 +764,14 @@ First make sure it is installed.
   (define-key projectile-mode-map (kbd "C-c p") 'projectile-command-map)
 #+end_src
 
-**** Ivy
+**** Completion system
 
-Basically, ~ivy-mode~ is automatically enabled for projectile if it is
-activated. However, we do not enable ivy in the global scope and need
-to enable it manually following [[https://docs.projectile.mx/projectile/configuration.html#completion-options][this link]].
-
-#+begin_src emacs-lisp
-  (setq projectile-completion-system 'ivy)
-#+end_src
-
-*** Marginalia
-
-Marginalia in the minibuffer. [[https://github.com/minad/marginalia][Marginalia Homepage]].
+Use the default completion system, i.e. the built-in
+~completing-read~, which is then handled by vertico. See
+[[https://docs.projectile.mx/projectile/configuration.html#completion-options][this link]].
 
 #+begin_src emacs-lisp
-  (use-package marginalia :ensure t)
-  (marginalia-mode t)
+  (setq projectile-completion-system 'default)
 #+end_src
 
 *** Rainbow
@@ -787,21 +868,18 @@ Use ~C-c a~ to open org-agenda
   (global-set-key (kbd "C-c a") #'org-agenda)
 #+end_src
 
-*** Ivy, Counsel and Swiper
+*** Consult
 
-Key bindings for counsel. I just enable some of the key bindings
-here.
+Key bindings for consult.
 
 #+begin_src emacs-lisp
-  (global-set-key (kbd "C-s") 'swiper)
-  (global-set-key (kbd "M-x") 'counsel-M-x)
-  (global-set-key (kbd "C-x b") 'counsel-switch-buffer)
-  (global-set-key (kbd "C-x B") 'counsel-switch-buffer-other-window)
-  (global-set-key (kbd "C-x C-f") 'counsel-find-file)
-  (global-set-key (kbd "C-x C-y") 'counsel-yank-pop)
-  ;;(define-key ivy-minibuffer-map (kbd "C-j") 'ivy-immediate-done)
-  (global-set-key (kbd "M-g i") 'counsel-imenu)
-  (global-set-key (kbd "M-g o") 'counsel-outline)
+  (global-set-key (kbd "C-s") 'consult-line)
+  (global-set-key (kbd "C-x b") 'consult-buffer)
+  (global-set-key (kbd "C-x B") 'consult-buffer-other-window)
+  (global-set-key (kbd "C-x C-y") 'consult-yank-pop)
+  (global-set-key (kbd "M-g g") 'consult-goto-line)
+  (global-set-key (kbd "M-g i") 'consult-imenu)
+  (global-set-key (kbd "M-g o") 'consult-outline)
 #+end_src
 
 *** Mwim
