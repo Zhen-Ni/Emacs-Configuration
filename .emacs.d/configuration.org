@@ -362,6 +362,11 @@ available now.
   (use-package all-the-icons :ensure t
     :if (display-graphic-p))
 
+  ;; The default values for scalue factor and adjust are 1.2 and -0.25
+  ;; respectively. Set them to 1.0 and 0.0.
+  (setq all-the-icons-scale-factor 1.0
+        all-the-icons-default-adjust 0.0)
+
   (defun zni/all-the-icons-available ()
     "Check if all-the-icons fonts are available."
     (if (display-graphic-p)
@@ -1110,19 +1115,17 @@ line.
       (progn
         (setq zni--syntax-check-warning-icon
   	    (all-the-icons-faicon "exclamation-triangle"
-  				  :face 'warning :height 0.8 :v-adjust 0.0))
+  				  :face 'warning))
         (setq zni--syntax-check-error-icon
   	    (all-the-icons-faicon "times-circle"
-  				  :face 'error :height 0.8 :v-adjust 0.0))
+  				  :face 'error))
         (setq zni--syntax-check-check-passed-icon
-  	    (all-the-icons-faicon "check-circle"
-  				  :height 0.8 :v-adjust 0.0))
+  	    (all-the-icons-faicon "check-circle"))
         (setq zni--syntax-check-no-checker-icon
-  	    (all-the-icons-faicon "minus-circle"
-  				  :height 0.8 :v-adjust 0.0))
+  	    (all-the-icons-faicon "minus-circle"))
         (setq zni--syntax-check-not-checked-icon
   	    (all-the-icons-faicon "minus-circle"
-  				  :face 'shadow :height 0.8 :v-adjust 0.0))
+  				  :face 'shadow))
         )
     (setq zni--syntax-check-warning-icon (propertize "!" 'face 'warning))
     (setq zni--syntax-check-error-icon (propertize "×" 'face 'error))
@@ -1219,11 +1222,7 @@ Set project mode display function in mode line.
 #+begin_src emacs-lisp
   (setq zni--project-mode-icon
         (if (zni/all-the-icons-available)
-  	  (concat (all-the-icons-octicon
-  		   "repo"
-  		   :face '(:height 0.9 :family "github-octicons")
-  		   :v-adjust 0.02)
-  		  " ")
+  	  (concat (all-the-icons-octicon "repo") " ")
   	"Proj:"))
 
   (defun zni/get-project-mode-with-icon ()
@@ -1253,11 +1252,7 @@ Currently, using git icon to replace vc-mode display.
 #+begin_src emacs-lisp
   (setq zni--vc-mode-git-icon
         (if (zni/all-the-icons-available)
-  	  (concat (all-the-icons-octicon
-  		   "git-branch"
-                     :face '(:height 0.95 :family "github-octicons")
-                     :v-adjust 0.02)
-  		  " ")
+  	  (concat (all-the-icons-octicon "git-branch") " ")
   		    "Git:"))
 
   (defun zni/get-vc-mode-with-icon ()
@@ -1353,10 +1348,7 @@ indicators. Replace it with a single small icon.
              (code-action (zni--eglot-code-actions-available-p))
              (idle-icon (if (zni/all-the-icons-available)
                             (all-the-icons-faicon
-                             "exchange"
-                             :face 'eglot-mode-line
-                             :height 0.9
-                             :v-adjust 0.02)
+                             "exchange" :face 'eglot-mode-line)
                           "LSP"))
              (parts
               (delq nil
@@ -1364,18 +1356,12 @@ indicators. Replace it with a single small icon.
                      (when progress
                        (if (zni/all-the-icons-available)
                            (all-the-icons-faicon
-                            "hourglass-half"
-                            :face 'eglot-mode-line
-  			  :height 0.8
-                            :v-adjust 0.02)
+                            "hourglass-half" :face 'eglot-mode-line)
                          (if (char-displayable-p ?⌛) "⌛" "Buzy")))
                      (when code-action
                        (if (zni/all-the-icons-available)
                            (all-the-icons-faicon
-                            "magic"
-                            :face 'eglot-mode-line
-                            :height 0.9
-                            :v-adjust 0.02)
+                            "magic" :face 'eglot-mode-line)
                          (if (char-displayable-p ?✨) "✨" "Hints"))))))
              (text (if parts
                        (mapconcat #'identity parts " ")
