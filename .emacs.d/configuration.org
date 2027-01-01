@@ -378,7 +378,7 @@ available now.
 #+end_src
 
 ** Window Layouts
-*** Window Components
+*** Window components
 **** Menu, tools and scroll bar
 
 I'd like to turn off menu, tool and scroll bar by default.
@@ -2854,6 +2854,7 @@ Use magit to interacting with Git.
 #+begin_src emacs-lisp
   (use-package magit :ensure t :no-require t)
 #+end_src
+
 ** Vterm
 Vterm is not for you [[https://github.com/akermu/emacs-libvterm/issues/12][if you are using Windows]].
 
