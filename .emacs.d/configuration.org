@@ -389,8 +389,6 @@ I'd like to turn off menu, tool and scroll bar by default.
   (scroll-bar-mode 0)
 #+end_src
 
-***** Scrollbar shortcut
-
 However, scroll bar mode can be toggled by the middle key of the
 mouse.
 #+begin_src emacs-lisp
