@@ -577,7 +577,20 @@ Enable ~which-key-mode~ by default.
   (which-key-mode t)
 #+end_src
 
-*** Recent files
+**** Isearch
+
+Show the current and total number of matches in the Isearch prompt,
+e.g. ~I-search: foo (3/12)~.
+
+#+begin_src emacs-lisp
+  ;; Counting is done by the lazy highlight machinery, so
+  ;; `isearch-lazy-highlight' (on by default) has to stay enabled.
+  (setq isearch-lazy-count t
+        lazy-count-prefix-format nil
+        lazy-count-suffix-format " (%s/%s)")
+#+end_src
+
+**** Recent files
 
 Exclude files in =~/.emacs.d/=.
 
