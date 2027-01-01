@@ -733,8 +733,45 @@ Consult provides the search and navigation commands.
 
 Key bindings for consult.
 
+~C-s~ opens ~consult-line~; inside its minibuffer ~C-s~/~C-r~ continue with
+plain Isearch, seeded with the string typed so far.
+
 #+begin_src emacs-lisp
-  (global-set-key (kbd "C-s") 'consult-line)
+
+  (defvar zni/consult-line--isearch nil
+    "Pending Isearch request: (FORWARD . STRING).")
+
+  (defvar zni-consult-line-map
+    (let ((map (make-sparse-keymap)))
+      (define-key map (kbd "C-s") 'zni/consult-line--isearch-and-exit)
+      (define-key map (kbd "C-r") 'zni/consult-line--isearch-and-exit)
+      map))
+
+  (defun zni/consult-line--isearch-and-exit ()
+    "Leave the minibuffer and continue with Isearch.
+`C-s' searches forward, `C-r' backward."
+    (interactive)
+    (setq zni/consult-line--isearch
+          (cons (eq last-command-event ?\C-s)
+                (minibuffer-contents-no-properties)))
+    (exit-minibuffer))
+
+  (defun zni/consult-line (&optional start)
+    "Search lines with `consult-line', switching to Isearch on `C-s'/`C-r'."
+    (interactive "P")
+    (let ((zni/consult-line--isearch nil))
+      (consult-line nil (and start t))
+      (when zni/consult-line--isearch
+        (if (car zni/consult-line--isearch) (isearch-forward nil 1) (isearch-backward nil 1))
+        (isearch-yank-string (cdr zni/consult-line--isearch)))))
+
+  (with-eval-after-load 'consult
+    (consult-customize zni/consult-line :keymap zni-consult-line-map))
+
+#+end_src
+
+#+begin_src emacs-lisp
+  (global-set-key (kbd "C-s") 'zni/consult-line)
   (global-set-key (kbd "C-x b") 'consult-buffer)
   (global-set-key (kbd "C-x B") 'consult-buffer-other-window)
   (global-set-key (kbd "C-x C-y") 'consult-yank-pop)
