@@ -705,6 +705,8 @@ Orderless is the matching style used for the minibuffer completion.
 Consult provides the search and navigation commands.
 [[https://github.com/minad/consult][Consult Homepage]].
 
+**** Basic settings
+
 #+begin_src emacs-lisp
   (use-package consult :ensure t)
 
@@ -712,6 +714,21 @@ Consult provides the search and navigation commands.
   ;; but do not recenter the window on every key press.
   (setq consult-preview-key (list :debounce 0.1 'any))
   (setq consult-after-jump-hook nil)
+#+end_src
+
+**** Keybindings
+
+Key bindings for consult.
+
+#+begin_src emacs-lisp
+  (global-set-key (kbd "C-s") 'consult-line)
+  (global-set-key (kbd "C-x b") 'consult-buffer)
+  (global-set-key (kbd "C-x B") 'consult-buffer-other-window)
+  (global-set-key (kbd "C-x C-y") 'consult-yank-pop)
+  (global-set-key (kbd "M-g g") 'consult-goto-line)
+  (global-set-key (kbd "M-g i") 'consult-imenu)
+  (global-set-key (kbd "M-g I") 'consult-imenu-multi)
+  (global-set-key (kbd "M-g o") 'consult-outline)
 #+end_src
 
 *** Marginalia
@@ -866,20 +883,6 @@ Use ~C-c a~ to open org-agenda
 
 #+begin_src emacs-lisp
   (global-set-key (kbd "C-c a") #'org-agenda)
-#+end_src
-
-*** Consult
-
-Key bindings for consult.
-
-#+begin_src emacs-lisp
-  (global-set-key (kbd "C-s") 'consult-line)
-  (global-set-key (kbd "C-x b") 'consult-buffer)
-  (global-set-key (kbd "C-x B") 'consult-buffer-other-window)
-  (global-set-key (kbd "C-x C-y") 'consult-yank-pop)
-  (global-set-key (kbd "M-g g") 'consult-goto-line)
-  (global-set-key (kbd "M-g i") 'consult-imenu)
-  (global-set-key (kbd "M-g o") 'consult-outline)
 #+end_src
 
 *** Mwim
