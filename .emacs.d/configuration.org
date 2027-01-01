@@ -419,7 +419,8 @@ function also sets consistent window sizes for all systems.
 #+end_src
 
 * Editor
-** Scrolling
+** Basics
+*** Scrolling
 
 Preserve cursor point when scrolling.
 
@@ -427,9 +428,30 @@ Preserve cursor point when scrolling.
   (setq scroll-preserve-screen-position t)
 #+end_src
 
-** Multilingual environment
+*** Backup setting
 
-*** Language coding system
+Set the Backup directory. Different Directories are used for
+Linux and Windows by default. The directory can be modified
+by =conf-table=.
+
+#+begin_src emacs-lisp :var conf-table=conf-table
+  (let ((dir (zni/get-conf! "backup-dir")))
+    (if (equal dir "default")
+        (progn
+          (if (eq 'gnu/linux system-type)
+              (setq dir "~/.emacs_backups/")
+            )
+          (if (eq 'windows-nt system-type)
+              (setq dir "C:/cache/.emacs_backups/")
+            )
+          ))
+    (setq backup-directory-alist `(("." . ,dir)))
+    )
+#+end_src
+
+*** Multilingual environment
+
+**** Language coding system
 
 Set prefered coding system to ~utf-8~. Note that
 ~(set-language-environment "UTF-8")~ is not used because it may ruin
@@ -440,7 +462,7 @@ some environments, such as aidermacs.
   (prefer-coding-system 'utf-8)
 #+end_src
 
-*** Input method
+**** Input method
 
 Use "TeX" as default input method.
 
@@ -448,109 +470,7 @@ Use "TeX" as default input method.
   (setq default-input-method "TeX")
 #+end_src
 
-** Tools
-*** Dired
-
-Use icons for dired. Requires ~all-the-icons~ to be properly installed.
-
-#+begin_src emacs-lisp
-  (when (zni/all-the-icons-available)
-   (use-package all-the-icons-dired
-    :ensure t
-    :hook (dired-mode . all-the-icons-dired-mode)
-    )
-   )
-#+end_src
-*** Dape
-
-**** Install and setup
-
-Use ~dape~ for debugging. See [[https://github.com/svaante/dape][dape's homepage]] for more settings.
-
-#+begin_src emacs-lisp
-  (use-package dape
-    :ensure t
-
-    ;; :preface
-    ;; By default dape shares the same keybinding prefix as `gud'
-    ;; If you do not want to use any prefix, set it to nil.
-    ;; (setq dape-key-prefix "\C-x\C-a")
-
-    ;; :hook
-    ;; Save breakpoints on quit
-    ;; (kill-emacs . dape-breakpoint-save)
-    ;; Load breakpoints on startup
-    ;; (after-init . dape-breakpoint-load)
-
-    :custom
-    ;; Turn on global bindings for setting breakpoints with mouse
-    (dape-breakpoint-global-mode +1)
-
-    ;; Info buffers to the right
-    ;; (dape-buffer-window-arrangement 'right)
-    ;; Info buffers like gud (gdb-mi)
-    ;; (dape-buffer-window-arrangement 'gud)
-    ;; (dape-info-hide-mode-line nil)
-
-    ;; Projectile users
-    ;; (dape-cwd-function #'projectile-project-root)
-
-    :config
-    ;; Pulse source line (performance hit)
-    (add-hook 'dape-display-source-hook #'pulse-momentary-highlight-one-line)
-
-    ;; Save buffers on startup, useful for interpreted languages
-    ;; (add-hook 'dape-start-hook (lambda () (save-some-buffers t t)))
-
-    ;; Kill compile buffer on build success
-    (add-hook 'dape-compile-hook #'kill-buffer)
-    )
-
-  ;; For a more ergonomic Emacs and `dape' experience
-  (use-package repeat
-    :custom
-    (repeat-mode +1))
-
-  ;; Left and right side windows occupy full frame height
-  (use-package emacs
-    :custom
-    (window-sides-vertical t))
-#+end_src
-
-**** Troubleshooting
-
-On Windows, ~process-contact~ returns 0 for the port of a server bound
-to IPv6 ~localhost~.  This makes Dape replace ~:autoport~ with 0, pass
-~--port 0~ to the debug adapter, and fail with
-~Unable to connect to dap server at localhost:0~.  Probe the IPv4
-loopback address instead before Dape's own
-~dape-config-autoport~ fills in the adapter command arguments.
-
-#+begin_src emacs-lisp
-  (with-eval-after-load 'dape
-    (defun zni/dape-config-autoport (config)
-      "Resolve `:autoport' in CONFIG using an IPv4 loopback probe on Windows."
-      (when (eq (plist-get config 'port) :autoport)
-        (let ((probe (make-network-process
-                      :name "dape-port-probe-dummy"
-                      :server t
-                      :host (if (eq system-type 'windows-nt)
-                                "127.0.0.1"
-                              "localhost")
-                      :service 0)))
-          (plist-put config 'port
-                     (unwind-protect
-                         (process-contact probe :service)
-                       (delete-process probe)))))
-      config)
-
-    (add-to-list 'dape-default-config-functions
-                 #'zni/dape-config-autoport))
-#+end_src
-
-** Default modes
-*** Built-in
-**** Column number mode
+*** Column number mode
 
 Show column number on the bottom of the editor buffer.
 
@@ -558,7 +478,7 @@ Show column number on the bottom of the editor buffer.
   (column-number-mode 1)
 #+end_src
 
-**** Auto revert mode
+*** Auto revert mode
 
 Automatically revert buffer if its content is changed
 somewhere else.
@@ -569,7 +489,7 @@ somewhere else.
   (setq global-auto-revert-non-file-buffers t)
 #+end_src
 
-**** Which key mode
+*** Which key mode
 
 Enable ~which-key-mode~ by default.
 
@@ -577,7 +497,7 @@ Enable ~which-key-mode~ by default.
   (which-key-mode t)
 #+end_src
 
-**** Isearch
+*** Isearch
 
 Show the current and total number of matches in the Isearch prompt,
 e.g. ~I-search: foo (3/12)~.
@@ -590,7 +510,7 @@ e.g. ~I-search: foo (3/12)~.
         lazy-count-suffix-format " (%s/%s)")
 #+end_src
 
-**** Recent files
+*** Recent files
 
 Exclude files in =~/.emacs.d/=.
 
@@ -606,6 +526,18 @@ Enable recentf mode and save recent opened files every 5 minutes.
                (lambda () (zni/silent-forward! recentf-save-list)))
 #+end_src
 
+*** Upcase and downcase region
+
+Upcase and downcase region.
+
+#+begin_src emacs-lisp
+  ;; C-x C-u
+  (put 'upcase-region 'disabled nil)
+  ;; C-x C-l
+  (put 'downcase-region 'disabled nil)
+#+end_src
+
+** Editing
 *** Yasnippet
 
 Always turn yasnippet mode on.
@@ -616,6 +548,27 @@ Always turn yasnippet mode on.
   (yas-global-mode t)
 #+end_src
 
+*** Multiple cursors
+
+[[https://github.com/magnars/multiple-cursors.el][Multiple cursors]] for Emacs.
+
+#+begin_src emacs-lisp
+  (use-package multiple-cursors :ensure t :no-require t)
+  (global-set-key (kbd "C->") 'mc/mark-next-like-this)
+  (global-set-key (kbd "C-<") 'mc/mark-previous-like-this)
+  (global-set-key (kbd "C-?") 'mc/mark-all-dwim)
+  (global-set-key (kbd "C-S-<mouse-1>") 'mc/toggle-cursor-on-click)
+#+end_src
+
+*** Hide lines
+
+Hide lines using regexp.
+
+#+begin_src emacs-lisp
+  (use-package hide-lines :ensure t)
+#+end_src
+
+** In-buffer display
 *** Yascroll
 
 Use ~yascroll-mode~ for all ~text-mode~.
@@ -630,6 +583,81 @@ Use ~yascroll-mode~ for all ~text-mode~.
     )
 #+end_src
 
+*** Rainbow
+
+Rainbow mode by default.
+
+#+begin_src emacs-lisp
+  (use-package rainbow-mode :ensure t :no-require t)
+  (add-hook 'prog-mode-hook 'rainbow-mode)
+#+end_src
+
+*** Page-break-lines
+
+Display ugly =^L= page breaks as tidy horizontal lines.
+
+#+begin_src emacs-lisp
+  (use-package page-break-lines :ensure t)
+  (global-page-break-lines-mode)
+  (set-fontset-font "fontset-default"
+                    (cons page-break-lines-char page-break-lines-char)
+                    (face-attribute 'default :family))
+#+end_src
+
+Enable this mode in all program modes.
+
+#+begin_src emacs-lisp
+  (add-to-list 'page-break-lines-modes 'prog-mode)
+#+end_src
+
+*** Highlight indentation
+
+#+begin_src emacs-lisp
+  (use-package highlight-indentation
+    :ensure t :no-require t)
+#+end_src
+
+*** Diff-hl
+**** Basic settings
+
+Use ~diff-hl~ to compare file differences in different versions.
+
+#+begin_src emacs-lisp
+  (use-package diff-hl :ensure t
+    :config
+    (require 'diff-hl-dired)
+    (global-diff-hl-mode t)
+    (add-hook 'after-save-hook 'diff-hl-update)
+    (add-hook 'magit-post-refresh-hook 'diff-hl-magit-post-refresh) ; Refresh after magit operations
+    (diff-hl-flydiff-mode t)		; Refresh on the fly
+    (setq diff-hl-flydiff-delay 4)	; Avoid lag from constant diff updates
+    )
+#+end_src
+
+**** Styles
+
+#+begin_src emacs-lisp
+  (custom-set-faces
+   '(diff-hl-insert  ((t (:background "forest green" :foreground "white"))))
+   '(diff-hl-change  ((t (:background "royal blue" :foreground "white"))))
+   '(diff-hl-delete  ((t (:background "orange red" :foreground "white")))))
+
+  (setq diff-hl-margin-symbols-alist
+        '((insert . "+") (delete . "-") (change . "~")
+  	(unknown . "?") (ignored . "i") (reference . " ")))
+#+end_src
+
+**** Dired mode
+
+Setup ~diff-hl-dired-mode~.
+
+#+begin_src emacs-lisp
+  (add-hook 'dired-mode-hook 'diff-hl-dired-mode)
+  (add-hook 'dired-mode-hook 'diff-hl-dired-mode-unless-remote)
+  (add-hook 'magit-post-refresh-hook 'diff-hl-dired-update)
+#+end_src
+
+** Completion
 *** Vertico
 
 Vertico is the minibuffer completion UI.
@@ -811,130 +839,7 @@ properly installed.
       :hook (marginalia-mode . all-the-icons-completion-marginalia-setup)))
 #+end_src
 
-*** Projectile
-
-Instructions for setting up projectile is given by its [[https://github.com/bbatsov/projectile][homepage]].
-
-**** Installation
-
-First make sure it is installed.
-
-#+begin_src emacs-lisp
-  (use-package projectile :ensure t)
-#+end_src
-
-**** Enable Projectile and its keymap
-
-#+begin_src emacs-lisp
-  (projectile-mode t)
-  ;; Recommended keymap prefix on Windows/Linux
-  (define-key projectile-mode-map (kbd "C-c p") 'projectile-command-map)
-#+end_src
-
-**** Completion system
-
-Use the default completion system, i.e. the built-in
-~completing-read~, which is then handled by vertico. See
-[[https://docs.projectile.mx/projectile/configuration.html#completion-options][this link]].
-
-#+begin_src emacs-lisp
-  (setq projectile-completion-system 'default)
-#+end_src
-
-*** Rainbow
-
-Rainbow mode by default.
-
-#+begin_src emacs-lisp
-  (use-package rainbow-mode :ensure t :no-require t)
-  (add-hook 'prog-mode-hook 'rainbow-mode)
-#+end_src
-
-*** Page-break-lines
-
-Display ugly =^L= page breaks as tidy horizontal lines.
-
-#+begin_src emacs-lisp
-  (use-package page-break-lines :ensure t)
-  (global-page-break-lines-mode)
-  (set-fontset-font "fontset-default"
-                    (cons page-break-lines-char page-break-lines-char)
-                    (face-attribute 'default :family))
-#+end_src
-
-Enable this mode in all program modes.
-
-#+begin_src emacs-lisp
-  (add-to-list 'page-break-lines-modes 'prog-mode)
-#+end_src
-
-*** Highlight indentation
-
-#+begin_src emacs-lisp
-  (use-package highlight-indentation
-    :ensure t :no-require t)
-#+end_src
-
-*** Diff-hl
-**** Basic settings
-
-Use ~diff-hl~ to compare file differences in different versions.
-
-#+begin_src emacs-lisp
-  (use-package diff-hl :ensure t
-    :config
-    (require 'diff-hl-dired)
-    (global-diff-hl-mode t)
-    (add-hook 'after-save-hook 'diff-hl-update)
-    (add-hook 'magit-post-refresh-hook 'diff-hl-magit-post-refresh) ; Refresh after magit operations
-    (diff-hl-flydiff-mode t)		; Refresh on the fly
-    (setq diff-hl-flydiff-delay 4)	; Avoid lag from constant diff updates
-    )
-#+end_src
-
-**** Styles
-
-#+begin_src emacs-lisp
-  (custom-set-faces
-   '(diff-hl-insert  ((t (:background "forest green" :foreground "white"))))
-   '(diff-hl-change  ((t (:background "royal blue" :foreground "white"))))
-   '(diff-hl-delete  ((t (:background "orange red" :foreground "white")))))
-
-  (setq diff-hl-margin-symbols-alist
-        '((insert . "+") (delete . "-") (change . "~")
-  	(unknown . "?") (ignored . "i") (reference . " ")))
-#+end_src
-
-**** Dired mode
-
-Setup ~diff-hl-dired-mode~.
-
-#+begin_src emacs-lisp
-  (add-hook 'dired-mode-hook 'diff-hl-dired-mode)
-  (add-hook 'dired-mode-hook 'diff-hl-dired-mode-unless-remote)
-  (add-hook 'magit-post-refresh-hook 'diff-hl-dired-update)
-#+end_src
-
-** Functions and key bindings
-*** Upcase and downcase region
-
-Upcase and downcase region.
-
-#+begin_src emacs-lisp
-  ;; C-x C-u
-  (put 'upcase-region 'disabled nil)
-  ;; C-x C-l
-  (put 'downcase-region 'disabled nil)
-#+end_src
-
-*** Open org-agenda
-
-Use ~C-c a~ to open org-agenda
-
-#+begin_src emacs-lisp
-  (global-set-key (kbd "C-c a") #'org-agenda)
-#+end_src
-
+** Keys and navigation
 *** Mwim
 
 Move to the beginning/end of line, code or comment in a
@@ -978,28 +883,46 @@ Bind =M-o= to use ace-window.
   (global-set-key (kbd "M-o") 'ace-window)
 #+end_src
 
-*** Multiple cursors
+*** Projectile
 
-[[https://github.com/magnars/multiple-cursors.el][Multiple cursors]] for Emacs.
+Instructions for setting up projectile is given by its [[https://github.com/bbatsov/projectile][homepage]].
 
-#+begin_src emacs-lisp
-  (use-package multiple-cursors :ensure t :no-require t)
-  (global-set-key (kbd "C->") 'mc/mark-next-like-this)
-  (global-set-key (kbd "C-<") 'mc/mark-previous-like-this)
-  (global-set-key (kbd "C-?") 'mc/mark-all-dwim)
-  (global-set-key (kbd "C-S-<mouse-1>") 'mc/toggle-cursor-on-click)
-#+end_src
+**** Installation
 
-*** Hide lines
-
-Hide lines using regexp.
+First make sure it is installed.
 
 #+begin_src emacs-lisp
-  (use-package hide-lines :ensure t)
+  (use-package projectile :ensure t)
 #+end_src
 
-*** My own functions
-**** Open new line
+**** Enable Projectile and its keymap
+
+#+begin_src emacs-lisp
+  (projectile-mode t)
+  ;; Recommended keymap prefix on Windows/Linux
+  (define-key projectile-mode-map (kbd "C-c p") 'projectile-command-map)
+#+end_src
+
+**** Completion system
+
+Use the default completion system, i.e. the built-in
+~completing-read~, which is then handled by vertico. See
+[[https://docs.projectile.mx/projectile/configuration.html#completion-options][this link]].
+
+#+begin_src emacs-lisp
+  (setq projectile-completion-system 'default)
+#+end_src
+
+*** Open org-agenda
+
+Use ~C-c a~ to open org-agenda
+
+#+begin_src emacs-lisp
+  (global-set-key (kbd "C-c a") #'org-agenda)
+#+end_src
+
+** My own functions
+*** Open new line
 
 Open a new line below or above the current one by using
 =S-<enter>= and =C-S-<enter>=.
@@ -1048,7 +971,7 @@ Open a new line below or above the current one by using
                   'zni/open-and-indent-line-above)
 #+end_src
 
-**** Reversed yank
+*** Reversed yank
 
 Yank the previous kill. This is equivalent to =M-- M-y=.
 
@@ -1063,6 +986,112 @@ Yank the previous kill. This is equivalent to =M-- M-y=.
       (yank-pop (- arg)))
 
     (global-set-key "\C-\M-Y" 'zni/yank-pop-reversed)
+#+end_src
+
+** Tools
+
+Tools in this section open a buffer of their own to get work done.
+Packages that only provide a minor mode, or only commands and key
+bindings, are grouped under Editing, Display, Completion and Keys and
+navigation.
+
+*** Dired
+
+Use icons for dired. Requires ~all-the-icons~ to be properly installed.
+
+#+begin_src emacs-lisp
+  (when (zni/all-the-icons-available)
+   (use-package all-the-icons-dired
+    :ensure t
+    :hook (dired-mode . all-the-icons-dired-mode)
+    )
+   )
+#+end_src
+*** Dape
+
+**** Install and setup
+
+Use ~dape~ for debugging. See [[https://github.com/svaante/dape][dape's homepage]] for more settings.
+
+#+begin_src emacs-lisp
+  (use-package dape
+    :ensure t
+
+    ;; :preface
+    ;; By default dape shares the same keybinding prefix as `gud'
+    ;; If you do not want to use any prefix, set it to nil.
+    ;; (setq dape-key-prefix "\C-x\C-a")
+
+    ;; :hook
+    ;; Save breakpoints on quit
+    ;; (kill-emacs . dape-breakpoint-save)
+    ;; Load breakpoints on startup
+    ;; (after-init . dape-breakpoint-load)
+
+    :custom
+    ;; Turn on global bindings for setting breakpoints with mouse
+    (dape-breakpoint-global-mode +1)
+
+    ;; Info buffers to the right
+    ;; (dape-buffer-window-arrangement 'right)
+    ;; Info buffers like gud (gdb-mi)
+    ;; (dape-buffer-window-arrangement 'gud)
+    ;; (dape-info-hide-mode-line nil)
+
+    ;; Projectile users
+    ;; (dape-cwd-function #'projectile-project-root)
+
+    :config
+    ;; Pulse source line (performance hit)
+    (add-hook 'dape-display-source-hook #'pulse-momentary-highlight-one-line)
+
+    ;; Save buffers on startup, useful for interpreted languages
+    ;; (add-hook 'dape-start-hook (lambda () (save-some-buffers t t)))
+
+    ;; Kill compile buffer on build success
+    (add-hook 'dape-compile-hook #'kill-buffer)
+    )
+
+  ;; For a more ergonomic Emacs and `dape' experience
+  (use-package repeat
+    :custom
+    (repeat-mode +1))
+
+  ;; Left and right side windows occupy full frame height
+  (use-package emacs
+    :custom
+    (window-sides-vertical t))
+#+end_src
+
+**** Troubleshooting
+
+On Windows, ~process-contact~ returns 0 for the port of a server bound
+to IPv6 ~localhost~.  This makes Dape replace ~:autoport~ with 0, pass
+~--port 0~ to the debug adapter, and fail with
+~Unable to connect to dap server at localhost:0~.  Probe the IPv4
+loopback address instead before Dape's own
+~dape-config-autoport~ fills in the adapter command arguments.
+
+#+begin_src emacs-lisp
+  (with-eval-after-load 'dape
+    (defun zni/dape-config-autoport (config)
+      "Resolve `:autoport' in CONFIG using an IPv4 loopback probe on Windows."
+      (when (eq (plist-get config 'port) :autoport)
+        (let ((probe (make-network-process
+                      :name "dape-port-probe-dummy"
+                      :server t
+                      :host (if (eq system-type 'windows-nt)
+                                "127.0.0.1"
+                              "localhost")
+                      :service 0)))
+          (plist-put config 'port
+                     (unwind-protect
+                         (process-contact probe :service)
+                       (delete-process probe)))))
+      config)
+
+    (add-to-list 'dape-default-config-functions
+                 #'zni/dape-config-autoport))
 #+end_src
 
 ** Mode line
@@ -1422,27 +1451,6 @@ Set mode line format.
     (setq minions-mode-line-lighter
   	(if (char-displayable-p ?☰) "☰" " Modes"))
     (minions-mode 1)
-    )
-#+end_src
-
-** Backup setting
-
-Set the Backup directory. Different Directories are used for
-Linux and Windows by default. The directory can be modified
-by =conf-table=.
-
-#+begin_src emacs-lisp :var conf-table=conf-table
-  (let ((dir (zni/get-conf! "backup-dir")))
-    (if (equal dir "default")
-        (progn
-          (if (eq 'gnu/linux system-type)
-              (setq dir "~/.emacs_backups/")
-            )
-          (if (eq 'windows-nt system-type)
-              (setq dir "C:/cache/.emacs_backups/")
-            )
-          ))
-    (setq backup-directory-alist `(("." . ,dir)))
     )
 #+end_src
 
