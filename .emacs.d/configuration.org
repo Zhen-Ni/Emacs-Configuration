@@ -1215,6 +1215,25 @@ line.
   		)))
 #+end_src
 
+**** Mode line button
+
+Build ~icon~+text mode line buttons that highlight and respond as one
+unit: a button is a contiguous run of ~mouse-face~ and ~local-map~
+properties, and it stops at the first character that lacks them.
+
+#+begin_src emacs-lisp
+  (defun zni--mode-line-button (icon text)
+    "Return ICON followed by TEXT as a single mode line button.
+  TEXT must start with a propertized character: its `local-map',
+  `mouse-face' and `help-echo' are applied to the whole button.  The
+  separating space stays outside so that it is not clickable."
+    (concat " "
+            (propertize (concat icon text)
+                        'local-map (get-text-property 0 'local-map text)
+                        'mouse-face (get-text-property 0 'mouse-face text)
+                        'help-echo (get-text-property 0 'help-echo text))))
+#+end_src
+
 **** Project mode line
 
 Set project mode display function in mode line.
@@ -1226,50 +1245,52 @@ Set project mode display function in mode line.
   	"Proj:"))
 
   (defun zni/get-project-mode-with-icon ()
-    "Return Project mode string with icon and perserved properties"
-    (let ((proj-str-orig (project-mode-line-format)))
-    (when proj-str-orig
-      (let* ((proj-str (replace-regexp-in-string "^ " "" proj-str-orig))
-  	   (map (get-text-property 1 'local-map proj-str))
-             (mouse (get-text-property 1 'mouse-face proj-str))
-  	   (echo (get-text-property 1 'help-echo proj-str))
-             (icon (propertize
-  		  zni--project-mode-icon
-                    'local-map map
-                    'mouse-face mouse
-  		  'help-echo echo))
-             )
-        (concat " " icon proj-str))))
-    )
+    "Return Project mode string with icon and preserved properties."
+    (let ((name (replace-regexp-in-string
+                 "^ " "" (or (project-mode-line-format) ""))))
+      (unless (string= name "")
+        (zni--mode-line-button zni--project-mode-icon name))))
 #+end_src
 
 **** Version control mode line
 
 Set version control display function in mode line.
 
-Currently, using git icon to replace vc-mode display.
+Replace the VC state indicator with an octicon picked by the file state.
 
 #+begin_src emacs-lisp
-  (setq zni--vc-mode-git-icon
-        (if (zni/all-the-icons-available)
-  	  (concat (all-the-icons-octicon "git-branch") " ")
-  		    "Git:"))
+  (setq zni--vc-mode-icons
+        (when (zni/all-the-icons-available)
+          (mapcar (lambda (state-icon)
+                    (cons (car state-icon)
+                          (concat (all-the-icons-octicon (cdr state-icon)) " ")))
+                  '((vc-up-to-date-state    . "git-branch")
+                    (vc-needs-update-state  . "sync")
+                    (vc-edited-state        . "diff-modified")
+                    (vc-locally-added-state . "diff-added")
+                    (vc-conflict-state      . "alert")
+                    (vc-removed-state       . "diff-removed")
+                    (vc-ignored-state       . "circle-slash")
+                    (vc-missing-state       . "question")
+                    (vc-locked-state        . "lock")))))
 
   (defun zni/get-vc-mode-with-icon ()
-    "Return VC mode string with icon and perserved properties"
+    "Return VC mode string with icon and preserved properties.
+  Return the plain `vc-mode' string unless this is a Git file whose
+  state has an octicon."
     (when vc-mode
-      (let* ((map (get-text-property 1 'local-map vc-mode))
-             (mouse (get-text-property 1 'mouse-face vc-mode))
-  	   (echo (get-text-property 1 'help-echo vc-mode))
-             (icon (propertize
-  		  zni--vc-mode-git-icon
-                    'local-map map
-                    'mouse-face mouse
-  		  'help-echo echo)
-  		 )
-             (branch (replace-regexp-in-string "^ Git[:\\-\\@]" "" vc-mode)))
-        (concat " " icon branch)))
-    )
+      ;; `vc-mode' is " <BACKEND><indicator><rev>", propertized only
+      ;; after the leading space. Only Git backend is handled here,
+      ;; other backends keep their stock display.
+      (let ((str (replace-regexp-in-string "^ +" "" vc-mode)))
+        (if (string-prefix-p "Git" str)
+            (if-let* ((icon (cdr (assq (get-text-property 0 'face str)
+                                       zni--vc-mode-icons))))
+                (zni--mode-line-button
+                 icon
+                 (replace-regexp-in-string "^Git[-:@!?]" "" str))
+              vc-mode)
+          vc-mode))))
 #+end_src
 
 **** Eglot mode line
