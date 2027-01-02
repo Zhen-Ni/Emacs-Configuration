@@ -3094,6 +3094,21 @@ Connect to AI agents by ACP. Link: [[https://github.com/xenodium/agent-shell][ag
     )
 #+end_src
 
+*** Math renderer
+
+Display math equations in agent-shell. See [[https://github.com/alberti42/agent-shell-math-renderer][home page]].
+
+#+begin_src emacs-lisp
+  (use-package agent-shell-math-renderer
+    :ensure t
+    :hook (agent-shell-mode . agent-shell-math-renderer-mode)
+    :config
+    (add-hook 'enable-theme-functions
+              #'agent-shell-math-renderer-on-appearance-change)
+    (add-hook 'after-setting-font-hook
+              #'agent-shell-math-renderer-on-appearance-change))
+#+end_src
+
 *** Key bindings
 
 Use ~C-c '~ for multi-line input.
